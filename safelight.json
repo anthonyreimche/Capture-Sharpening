@@ -1,0 +1,13 @@
+{
+  "id": "capture-sharpening",
+  "name": "Capture Sharpening",
+  "version": "1.0.1",
+  "minAppVersion": "3.1.0",
+  "description": "Capture sharpening: Richardson-Lucy deconvolution that undoes the blur of the anti-aliasing filter, the lens and the demosaicer, applied to RAW photos as they are decoded. Radius and contrast sensitivity are measured from each photo; a blend mask keeps noise, clipped and near-black pixels out; corner boost sharpens soft lens edges more.",
+  "author": "Anthony Reimche",
+  "main": "dist/index.js",
+  "categories": ["Detail"],
+  "keywords": ["safelight-extension", "capture sharpening", "deconvolution", "richardson-lucy", "raw", "sharpen"],
+  "license": "GPL-3.0-or-later",
+  "repository": "anthonyreimche/Capture-Sharpening"
+}
