@@ -802,6 +802,7 @@ function We(e) {
 			order: 7,
 			width: 268
 		},
+		modules: ["develop"],
 		onReset: Ae
 	}), e.registerSlot({
 		id: Ue,

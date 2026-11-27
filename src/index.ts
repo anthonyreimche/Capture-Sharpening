@@ -43,6 +43,7 @@ export function activate(host: SafelightAPI): void {
     title: "Capture Sharpening",
     component: CapturePanel,
     defaultDock: { module: "develop", direction: "right", order: 7, width: 268 },
+    modules: ["develop"],
     onReset: resetAll,
   });
 
