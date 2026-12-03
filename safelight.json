@@ -1,8 +1,8 @@
 {
   "id": "capture-sharpening",
   "name": "Capture Sharpening",
-  "version": "1.0.1",
-  "minAppVersion": "3.1.0",
+  "version": "1.1.0",
+  "minAppVersion": "3.2.9",
   "description": "Capture sharpening: Richardson-Lucy deconvolution that undoes the blur of the anti-aliasing filter, the lens and the demosaicer, applied to RAW photos as they are decoded. Radius and contrast sensitivity are measured from each photo; a blend mask keeps noise, clipped and near-black pixels out; corner boost sharpens soft lens edges more.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",

@@ -1,16 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { disposeController, initController, runAuto, resetAll } from "../src/controller";
-import { KEY, MASK_STAGE_ID, SHARPEN_STAGE_ID, VIEW_STAGE_ID, readParams } from "../src/params";
+import { EDIT_KEYS, KEY, MASK_STAGE_ID, SHARPEN_STAGE_ID, VIEW_STAGE_ID, readParams } from "../src/params";
 import { initRuntime } from "../src/runtime";
-import type { CatalogPhoto } from "../src/safelight";
 import { initStore, store } from "../src/store";
-import { fakeApi, flatSample, type Rig } from "./support/fake-api";
+import { fakeApi, flatSample, type PhotoStub, type Rig } from "./support/fake-api";
 
 let rig: Rig;
 
 function start(
   bag: Record<string, unknown> = {},
-  photos: CatalogPhoto | CatalogPhoto[] = { id: "p1", mimeType: "image/x-nikon-nef", exif: { iso: 100 } },
+  photos: PhotoStub | PhotoStub[] = { id: "p1", mimeType: "image/x-nikon-nef", exif: { iso: 100 } },
 ): Rig {
   rig = fakeApi(bag, Array.isArray(photos) ? photos : [photos]);
   initRuntime(rig.api);
@@ -33,7 +32,8 @@ function stepSample() {
   return s;
 }
 
-const STEP_RADIUS = Math.sqrt(1 / Math.LN2);
+/** sqrt(1 / ln 2), the step's measure, on the Radius slider's 0.01 step. */
+const STEP_RADIUS = 1.2;
 
 afterEach(() => {
   disposeController();
@@ -58,7 +58,7 @@ describe("registration", () => {
 });
 
 describe("auto values", () => {
-  it("measures a RAW once its native decode is bound and writes radius and sensitivity live, not as an edit", async () => {
+  it("measures a RAW once its native decode is bound and writes the estimates live, leaving the sliders' own keys alone", async () => {
     start();
     rig.sample = stepSample();
     expect(rig.sampleReads).toBe(0);
@@ -66,10 +66,11 @@ describe("auto values", () => {
     await flush();
     expect(rig.sampleReads).toBe(1);
     const bag = rig.develop.getState().paramBag;
-    expect(bag[KEY.sensitivity]).toBe(0.26);
-    expect(bag[KEY.radius]).toBeCloseTo(STEP_RADIUS, 6);
-    expect(bag[KEY.maskRadius]).toBeCloseTo(STEP_RADIUS, 6);
-    expect(bag[KEY.on]).toBeUndefined();
+    expect(bag[KEY.autoSensitivity]).toBe(0.26);
+    expect(bag[KEY.autoRadius]).toBe(STEP_RADIUS);
+    expect(bag[KEY.maskAutoRadius]).toBe(STEP_RADIUS);
+    for (const key of EDIT_KEYS) expect(bag[key]).toBeUndefined();
+    expect(bag[KEY.maskRadius]).toBeUndefined();
     expect(rig.commits).toEqual([]);
     expect(store().getState().estimate).toEqual({ radius: STEP_RADIUS, sensitivity: 0.26, measured: true });
   });
@@ -77,9 +78,10 @@ describe("auto values", () => {
   it("pushes the ISO's sensitivity live before the decode is bound, and nothing else", () => {
     start();
     const bag = rig.develop.getState().paramBag;
-    expect(bag[KEY.sensitivity]).toBe(0.26);
-    expect(bag[KEY.radius]).toBeUndefined();
-    expect(bag[KEY.maskRadius]).toBeUndefined();
+    expect(bag[KEY.autoSensitivity]).toBe(0.26);
+    expect(bag[KEY.sensitivity]).toBeUndefined();
+    expect(bag[KEY.autoRadius]).toBeUndefined();
+    expect(bag[KEY.maskAutoRadius]).toBeUndefined();
     expect(rig.sampleReads).toBe(0);
     expect(rig.commits).toEqual([]);
   });
@@ -109,8 +111,8 @@ describe("auto values", () => {
     rig.develop.setState({ sourceSize: { width: 10, height: 10, fullWidth: 10, fullHeight: 10, native: true } });
     await flush();
     expect(rig.sampleReads).toBe(1);
-    expect(rig.develop.getState().paramBag[KEY.sensitivity]).toBe(0.26);
-    expect(rig.develop.getState().paramBag[KEY.radius]).toBeCloseTo(STEP_RADIUS, 6);
+    expect(rig.develop.getState().paramBag[KEY.autoSensitivity]).toBe(0.26);
+    expect(rig.develop.getState().paramBag[KEY.autoRadius]).toBe(STEP_RADIUS);
   });
 
   it("measures again once the live decode binds after an unmeasured fallback", async () => {
@@ -126,7 +128,7 @@ describe("auto values", () => {
     await flush();
     expect(rig.sampleReads).toBe(2);
     expect(store().getState().estimate).toEqual({ radius: STEP_RADIUS, sensitivity: 0.26, measured: true });
-    expect(rig.develop.getState().paramBag[KEY.radius]).toBeCloseTo(STEP_RADIUS, 6);
+    expect(rig.develop.getState().paramBag[KEY.autoRadius]).toBe(STEP_RADIUS);
   });
 
   it("re-derives stale mirrors live", () => {
@@ -151,14 +153,33 @@ describe("opening a photo", () => {
 });
 
 describe("actions", () => {
-  it("Auto measures afresh and commits with auto on", async () => {
-    start({ [KEY.auto]: 0, [KEY.radius]: 1.2 });
+  it("Auto measures afresh and commits with auto on, keeping the manual values for later", async () => {
+    start({ [KEY.auto]: 0, [KEY.maskAuto]: 0, [KEY.radius]: 1.2 });
     rig.sample = flatSample(1024, 1024, 0.3);
     rig.develop.setState({ sourceSize: { width: 10, height: 10, fullWidth: 10, fullHeight: 10, native: true } });
     await runAuto();
     expect(rig.sampleReads).toBe(1);
-    expect(rig.develop.getState().paramBag).toMatchObject({ [KEY.auto]: 1, [KEY.radius]: 0.5, [KEY.sensitivity]: 0.26, [KEY.on]: 1, [KEY.draws]: 16 });
+    expect(rig.develop.getState().paramBag).toMatchObject({
+      [KEY.auto]: 1,
+      [KEY.maskAuto]: 1,
+      [KEY.radius]: 1.2,
+      [KEY.autoRadius]: 0.5,
+      [KEY.maskAutoRadius]: 0.5,
+      [KEY.autoSensitivity]: 0.26,
+      [KEY.on]: 1,
+      [KEY.draws]: 16,
+    });
     expect(rig.commits).toEqual(["Auto capture sharpening"]);
+  });
+
+  it("leaves the estimates alone on a photo set by hand", async () => {
+    start({ [KEY.auto]: 0, [KEY.maskAuto]: 0, [KEY.radius]: 1.2 });
+    rig.sample = stepSample();
+    rig.develop.setState({ sourceSize: { width: 10, height: 10, fullWidth: 10, fullHeight: 10, native: true } });
+    await flush();
+    const bag = rig.develop.getState().paramBag;
+    expect(bag[KEY.autoRadius]).toBeUndefined();
+    expect(bag[KEY.autoSensitivity]).toBeUndefined();
   });
 
   it("Auto waits for the live decode: no measurement and no commit before it binds", async () => {

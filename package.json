@@ -1,7 +1,7 @@
 {
   "name": "safelight-capture-sharpening",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Capture Sharpening extension for Safelight: Richardson-Lucy capture sharpening.",
   "type": "module",
   "scripts": {

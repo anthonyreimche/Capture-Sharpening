@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // The panel: the toggle and sliders write the bag live and commit on release,
-// Radius and Contrast sensitivity drop `auto` when dragged, badges say where
-// the automatic values came from, a non-RAW photo gets the RAW-only line, and
-// Alt-dragging sets the view the overlay paints.
+// Radius and Contrast sensitivity drop `auto` when dragged, a badge says
+// whether the automatic values are measured or the default, a non-RAW photo
+// gets the RAW-only tooltip, and Alt-dragging sets the view the overlay paints.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -40,9 +40,13 @@ describe("CapturePanel", () => {
     expect(slider("Corner boost").value).toBe("0");
     expect(screen.queryByLabelText("Sharp centre")).toBeNull();
     expect(screen.queryByText(RADIUS_HINT)).toBeNull();
-    expect(slider("Radius").closest("[title]")?.getAttribute("title")).toBe(RADIUS_HINT);
-    expect(screen.getByTestId("capture-controls").parentElement?.hasAttribute("title")).toBe(false);
-    expect(screen.getByTestId("capture-controls").style.pointerEvents).toBe("auto");
+    const tip = (label: string) => slider(label).closest("[data-testid=slider-row]")?.getAttribute("title") ?? null;
+    expect(tip("Radius")).toBe(RADIUS_HINT);
+    expect(tip("Iterations")).toBeNull();
+    expect(screen.getAllByRole("slider").some((s) => (s as HTMLInputElement).disabled)).toBe(false);
+    expect((screen.getByLabelText("Capture sharpening") as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByLabelText("Capture sharpening").closest("label")?.hasAttribute("title")).toBe(false);
+    expect(document.querySelector("[style*='pointer-events']")).toBeNull();
   });
 
   it("writes a slider live and commits on release, dropping auto for Radius", () => {
@@ -52,6 +56,29 @@ describe("CapturePanel", () => {
     expect(rig.commits).toEqual([]);
     fireEvent.mouseUp(slider("Radius"));
     expect(rig.commits).toEqual(["Capture sharpening Radius"]);
+  });
+
+  it("shows the estimates while auto is on, and takes them over as the manual values when a drag clears auto", () => {
+    mount({ [KEY.radius]: 0.9, [KEY.autoRadius]: 0.64, [KEY.maskAutoRadius]: 0.64 });
+    expect(slider("Radius").dataset.value).toBe("0.64");
+    expect(slider("Contrast sensitivity").dataset.value).toBe("0.27");
+    fireEvent.change(slider("Contrast sensitivity"), { target: { value: "0.4" } });
+    expect(rig.develop.getState().paramBag).toMatchObject({
+      [KEY.auto]: 0,
+      [KEY.maskAuto]: 0,
+      [KEY.sensitivity]: 0.4,
+      [KEY.radius]: 0.64,
+      [KEY.maskRadius]: 0.64,
+    });
+    expect(slider("Radius").dataset.value).toBe("0.64");
+  });
+
+  it("keeps the manual values when a slider that leaves auto on moves", () => {
+    mount({ [KEY.autoRadius]: 0.64, [KEY.maskAutoRadius]: 0.64 });
+    fireEvent.change(slider("Iterations"), { target: { value: "12" } });
+    const bag = rig.develop.getState().paramBag;
+    expect(bag).toMatchObject({ [KEY.iterations]: 12, [KEY.auto]: 1, [KEY.radius]: 0.5, [KEY.sensitivity]: 0.32 });
+    expect(bag[KEY.autoRadius]).toBe(0.64);
   });
 
   it("keeps the Radius slider mounted when its first drag clears auto, so the drag can commit", () => {
@@ -83,26 +110,69 @@ describe("CapturePanel", () => {
     expect(rig.commits).toEqual(["Capture sharpening off", "Capture sharpening on"]);
   });
 
-  it("badges automatic values as measured, set from the photo, or default", () => {
+  it("badges the automatic values outside the slider rows, naming each one's source in its tooltip", () => {
     mount();
+    const badge = () => screen.queryByTestId("badge");
+    const tip = () => badge()?.closest("[title]")?.getAttribute("title");
     // The ISO set the sensitivity; the radius waits for a measurement.
-    expect(screen.getAllByTestId("badge").map((b) => b.textContent)).toEqual(["default", "auto"]);
+    expect(badge()?.textContent).toBe("default");
+    expect(tip()).toBe("Radius: default. Contrast sensitivity: auto.");
+    expect(slider("Radius").parentElement?.querySelector("[data-testid=badge]")).toBeNull();
     act(() => store().getState().setEstimate({ radius: 0.62, sensitivity: 0.28, measured: true }));
-    expect(screen.getAllByTestId("badge").map((b) => b.textContent)).toEqual(["auto", "auto"]);
+    expect(badge()?.textContent).toBe("auto");
+    expect(tip()).toBe("Radius: auto. Contrast sensitivity: auto.");
     fireEvent.change(slider("Contrast sensitivity"), { target: { value: "0.4" } });
-    expect(screen.queryAllByTestId("badge")).toHaveLength(0);
+    expect(badge()).toBeNull();
   });
 
   it("badges a radius stored by an earlier session as automatic", () => {
     mount({ [KEY.radius]: 0.7 });
-    expect(screen.getAllByTestId("badge").map((b) => b.textContent)).toEqual(["auto", "auto"]);
+    expect(screen.getAllByTestId("badge").map((b) => b.textContent)).toEqual(["auto"]);
   });
 
-  it("tells a JPEG it is RAW only in a tooltip and disables the controls", () => {
+  it("badges a held estimate as automatic", () => {
+    mount({ [KEY.autoRadius]: 0.64 });
+    expect(screen.getAllByTestId("badge").map((b) => b.textContent)).toEqual(["auto"]);
+  });
+
+  it("hands the sliders values on their steps", () => {
+    mount({ [KEY.radius]: 0.5372, [KEY.boost]: 0.12345 });
+    expect(slider("Radius").dataset.value).toBe("0.54");
+    expect(slider("Corner boost").dataset.value).toBe("0.12");
+  });
+
+  // Core panels inset their content 12 px (Panel's px-3 py-3), as the
+  // extensions' panels do; with Larger text the toggle row wraps rather than
+  // squeezing its label onto two lines.
+  it("insets the content as the core panels do and lets the toggle row wrap", () => {
+    const { container } = mount();
+    const outer = container.querySelector("[data-kit=stack]") as HTMLElement;
+    expect(outer.style.padding).toBe("12px");
+    const toggleRow = screen.getByLabelText("Capture sharpening").closest("[data-kit=row]") as HTMLElement;
+    expect(toggleRow.style.flexWrap).toBe("wrap");
+  });
+
+  it("tells a JPEG it is RAW only in each control's tooltip and disables the controls", () => {
     mount({}, "image/jpeg");
     expect(screen.queryByText(RAW_ONLY)).toBeNull();
-    expect(screen.getByTestId("capture-controls").parentElement?.getAttribute("title")).toBe(RAW_ONLY);
-    expect(screen.getByTestId("capture-controls").style.pointerEvents).toBe("none");
+    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    expect(sliders.map((s) => s.disabled)).toEqual(sliders.map(() => true));
+    expect(sliders.map((s) => s.closest("[data-testid=slider-row]")?.getAttribute("title"))).toEqual(sliders.map(() => RAW_ONLY));
+    const toggle = screen.getByLabelText("Capture sharpening") as HTMLInputElement;
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.closest("label")?.getAttribute("title")).toBe(RAW_ONLY);
+    const auto = screen.getByText("Auto") as HTMLButtonElement;
+    expect(auto.disabled).toBe(true);
+    expect(auto.title).toBe(RAW_ONLY);
+    expect(document.querySelector("[style*='pointer-events']")).toBeNull();
+    const badge = screen.getByTestId("badge").closest("[title]") as HTMLElement;
+    expect(badge.title).toBe(RAW_ONLY);
+    expect(badge.style.opacity).toBe("0.45");
+  });
+
+  it("leaves the badge at full strength on a RAW photo", () => {
+    mount();
+    expect((screen.getByTestId("badge").closest("[title]") as HTMLElement).style.opacity).toBe("");
   });
 
   it("sets the view while Alt is held on Contrast sensitivity and on Corner boost", () => {

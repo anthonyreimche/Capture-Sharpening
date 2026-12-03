@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CaptureOverlay, VIEW_THROTTLE_MS, viewPatch, viewSignature } from "../src/Overlay";
 import { KEY } from "../src/params";
 import { initRuntime } from "../src/runtime";
-import type { DevelopStoreState } from "../src/safelight";
 import { initStore, store } from "../src/store";
 import { fakeApi, fakeBitmap, type Rig } from "./support/fake-api";
 
@@ -44,7 +43,7 @@ async function settle(): Promise<void> {
   });
 }
 
-function stateOf(paramBag: Record<string, unknown>, photoId = "p1"): DevelopStoreState {
+function stateOf(paramBag: Record<string, unknown>, photoId = "p1"): Parameters<typeof viewSignature>[0] {
   return { ...fakeApi().develop.getState(), paramBag, photoId };
 }
 

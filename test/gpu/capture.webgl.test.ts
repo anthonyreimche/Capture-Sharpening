@@ -1,6 +1,7 @@
 // The three stages on the real renderer (run via `npm run test:gpu`): every
 // pass compiles on a real GLSL ES 3.00 driver, the rendered change matches the
 // CPU reference through the host's prepass plumbing and inter-stage variables,
+// the held estimates stand in for the sliders while auto is on,
 // the radius scales with uSourceSize when the texture is a capped copy of the
 // decode, off and a bitmap source are bit-exact no-ops, and the view stage
 // paints the two maps. An untouched photo (an empty bag) is sharpened with the
@@ -101,6 +102,16 @@ describe("capture sharpening on the GPU", () => {
   it("matches the CPU reference within half-float precision", () => {
     const cpu = captureSharpen(SCENE, P);
     expect(worstRelative(frame(ON), cpu)).toBeLessThan(0.005);
+  });
+
+  it("sharpens with the held estimates while auto is on, and with the sliders' values once it is off", () => {
+    const estimates = { [KEY.autoRadius]: P.radius, [KEY.maskAutoRadius]: P.radius, [KEY.autoSensitivity]: P.sensitivity };
+    const sliders = { [KEY.radius]: 1.2, [KEY.maskRadius]: 1.2, [KEY.sensitivity]: 0.6 };
+    const cpu = captureSharpen(SCENE, P);
+    expect(worstRelative(frame({ ...ON, ...sliders, ...estimates }), cpu)).toBeLessThan(0.005);
+    const manual = frame({ ...ON, ...sliders, ...estimates, [KEY.auto]: 0, [KEY.maskAuto]: 0 });
+    expect(worstRelative(manual, captureSharpen(SCENE, { ...P, radius: 1.2, sensitivity: 0.6 }))).toBeLessThan(0.005);
+    expect(worstRelative(manual, cpu)).toBeGreaterThan(0.005);
   });
 
   it("scales the radius to the capped texture from uSourceSize", () => {

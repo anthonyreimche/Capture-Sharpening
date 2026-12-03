@@ -1,8 +1,9 @@
 // Capture Sharpening, a Safelight extension (GPL-3.0-or-later).
 // The GPU side of model.ts, formatted from its constants. Every helper is
 // prefixed `cs`; uniform keys are rewritten by whole-identifier replace, so the
-// bodies name `on`, `sensitivity`, `radius`, `boost`, `center` and `mode` only
-// as those params. `half` is reserved in GLSL ES, hence `mid` for the centre.
+// bodies name `on`, `sensitivity`, `radius`, `boost`, `center`, `auto`,
+// `autoRadius`, `autoSensitivity` and `mode` only as those params. While `auto`
+// is on, an estimate the bag holds (0 or more) stands in for the slider's value. `half` is reserved in GLSL ES, hence `mid` for the centre.
 //
 // Channels. Mask stage: x = Y, then y = hot flag → raw blend → blurred blend,
 // z = raw blend during the blur, then σ in decoded pixels for the view; the
@@ -57,28 +58,30 @@ export const RESULT_SENTINEL = -1e4;
 /** The GLSL comparison that accepts RESULT_SENTINEL without relying on exact equality. */
 export const SENTINEL_TEST = "< -1000.0";
 
-/** The σ map (model.ts sigmaAt) at a source UV, in decoded-frame pixels and
- *  in this pass's texels. uSourceSize is the decoded frame's size; while it
- *  reads zero (no source yet) the pass resolution stands in. Builds before
- *  3.1.0 do not declare uSourceSize, so the pass fails to compile at its first
- *  draw there and the host disables the stage's passes for the session. */
+/** The σ map (model.ts sigmaAt) at a pass UV, in decoded-frame pixels and in
+ *  this pass's texels. uSourceSize is the decoded pixels the pass covers and
+ *  uPassRect where they sit in the photo (the whole photo, or a zoomed view's
+ *  crop of it); while uSourceSize reads zero (no source yet) the pass
+ *  resolution stands in. */
 export const SIGMA_HELPERS = `
 float csSigmaSource(vec2 uv) {
   vec2 res = 1.0 / uTexel;
-  vec2 full = uSourceSize.x > 0.0 ? uSourceSize : res;
-  vec2 px = uv * full - 0.5;
+  vec2 covered = uSourceSize.x > 0.0 ? uSourceSize : res;
+  vec2 full = covered / uPassRect.zw;
+  vec2 px = sourceUv(uv) * full - 0.5;
   vec2 mid = full * 0.5;
   float mdim = min(mid.x, mid.y);
   float sc = length(px - mid) / mdim;
   float cboost = 1.0 + 8.0 * center * center;
   float corr = cboost * boost * pow(max(0.0, sc - 0.5 - center), 2.0);
   float d = max(0.0, min(min(px.x, px.y), min(full.x - px.x - 1.0, full.y - px.y - 1.0)));
-  return min(${lit(SIGMA_MAX)}, (radius + corr) * min(${lit(BORDER_TAPER)}, d) / ${lit(BORDER_TAPER)});
+  float r = auto > 0.5 && autoRadius > 0.0 ? autoRadius : radius;
+  return min(${lit(SIGMA_MAX)}, (r + corr) * min(${lit(BORDER_TAPER)}, d) / ${lit(BORDER_TAPER)});
 }
 float csSigmaPass(vec2 uv) {
   vec2 res = 1.0 / uTexel;
-  vec2 full = uSourceSize.x > 0.0 ? uSourceSize : res;
-  return max(${lit(SIGMA_FLOOR)}, csSigmaSource(uv) * max(res.x, res.y) / max(full.x, full.y));
+  vec2 covered = uSourceSize.x > 0.0 ? uSourceSize : res;
+  return max(${lit(SIGMA_FLOOR)}, csSigmaSource(uv) * max(res.x, res.y) / max(covered.x, covered.y));
 }
 `;
 
@@ -120,7 +123,8 @@ export const MASK_PASS_GATE = `
   float mean = max(acc.x / 21.0, ${lit(NORM_MIN)});
   float sd = sqrt(max(0.0, acc.y - acc.x * acc.x / 21.0) / 21.0);
   float t = log(1.0 + sd / sqrt(mean));
-  float offset = -2.5 + 60.0 * sensitivity * sensitivity;
+  float sens = auto > 0.5 && autoSensitivity >= 0.0 ? autoSensitivity : sensitivity;
+  float offset = -2.5 + 60.0 * sens * sens;
   float weight = 1.0 / (1.0 + exp(offset - 200.0 * t));
   bool border = p.x < 2.0 || p.y < 2.0 || p.x > res.x - 3.0 || p.y > res.y - 3.0;
   float mask = (border || acc.z > 0.5) ? 0.0 : 1.0;
@@ -160,6 +164,9 @@ export const SHARPEN_PASS_INIT = `
   c = vec3(Y, ${lit(RESULT_SENTINEL)}, Y);
 }`;
 
+/** The widest Gaussian a Richardson-Lucy draw sums, in texels on each side. */
+export const RL_REACH = 4;
+
 function rlLoop(reach: number, r2max: number): string {
   return `
       for (int dy = -${reach}; dy <= ${reach}; dy++) {
@@ -183,7 +190,7 @@ export const SHARPEN_PASS_RL = `
     float acc = 0.0;
     float wsum = 0.0;
     if (s < ${lit(SMALL)}) {${rlLoop(2, SMALL_R2)}
-    } else {${rlLoop(4, LARGE_R2)}
+    } else {${rlLoop(RL_REACH, LARGE_R2)}
     }
     float blurred = acc / wsum;
     c = mul ? vec3(c.x, ${lit(RESULT_SENTINEL)}, c.z * blurred) : vec3(c.x, c.x / max(blurred, ${lit(YMIN)}), c.z);

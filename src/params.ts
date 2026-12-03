@@ -2,9 +2,11 @@
 // The bag contract. Edit keys are what the panel writes and presets carry;
 // derived keys are the mirrors the GPU reads (the mask stage's copies of the
 // sharpen stage's values, and the sharpen pass's draw count), kept in step by
-// the controller. A photo with no key at all follows the autoApply setting
-// through the stages' uniform defaults, so turning the setting off reaches
-// every photo nobody touched.
+// the controller. Computed keys hold the per-photo estimates of Radius and
+// Contrast sensitivity, which the shaders use instead of the sliders' own
+// values while `auto` is on; being computed, they are never an edit. A photo
+// with no key at all follows the autoApply setting through the stages' uniform
+// defaults, so turning the setting off reaches every photo nobody touched.
 
 export const EXT_ID = "capture-sharpening";
 export const MASK_STAGE_ID = `${EXT_ID}.mask`;
@@ -27,11 +29,18 @@ export const KEY = {
   maskRadius: `${MASK_STAGE_ID}.radius`,
   maskBoost: `${MASK_STAGE_ID}.boost`,
   maskCenter: `${MASK_STAGE_ID}.center`,
+  maskAuto: `${MASK_STAGE_ID}.auto`,
+  autoRadius: `${SHARPEN_STAGE_ID}.autoRadius`,
+  maskAutoRadius: `${MASK_STAGE_ID}.autoRadius`,
+  autoSensitivity: `${MASK_STAGE_ID}.autoSensitivity`,
   viewMode: `${VIEW_STAGE_ID}.mode`,
 } as const;
 
 export const EDIT_KEYS = [KEY.on, KEY.iterations, KEY.radius, KEY.sensitivity, KEY.boost, KEY.center, KEY.auto] as const;
-export const DERIVED_KEYS = [KEY.maskOn, KEY.draws, KEY.maskRadius, KEY.maskBoost, KEY.maskCenter] as const;
+export const DERIVED_KEYS = [KEY.maskOn, KEY.draws, KEY.maskRadius, KEY.maskBoost, KEY.maskCenter, KEY.maskAuto] as const;
+export const COMPUTED_KEYS = [KEY.autoRadius, KEY.maskAutoRadius, KEY.autoSensitivity] as const;
+/** The computed keys' default: no estimate held, so the shaders read the slider's value. */
+export const NO_ESTIMATE = -1;
 
 export interface Range {
   min: number;
@@ -60,7 +69,7 @@ export interface Params {
   sensitivity: number;
   boost: number;
   center: number;
-  /** Radius and sensitivity are the controller's estimates, re-measured on open. */
+  /** Radius and sensitivity follow the controller's estimates, re-measured on open. */
   auto: boolean;
 }
 
@@ -72,10 +81,17 @@ export function defaultParams(autoApply: boolean): Params {
   return { on: autoApply, iterations: DEFAULT_ITERATIONS, radius: DEFAULT_RADIUS, sensitivity: DEFAULT_SENSITIVITY, boost: 0, center: 0, auto: true };
 }
 
-function num(v: unknown, range: Range, fallback: number): number {
-  if (typeof v !== "number" || !Number.isFinite(v)) return fallback;
+/** On the slider's grid: core prints a Slider's value raw, so a value off its
+ *  step would show every digit. */
+export function onStep(v: number, range: Range): number {
   const c = Math.min(range.max, Math.max(range.min, v));
-  return range.step === 1 ? Math.round(c) : c;
+  const stepped = range.min + Math.round((c - range.min) / range.step) * range.step;
+  const decimals = Math.max(0, Math.ceil(-Math.log10(range.step)));
+  return Number(stepped.toFixed(decimals));
+}
+
+function num(v: unknown, range: Range, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? onStep(v, range) : fallback;
 }
 
 function flag(v: unknown, fallback: boolean): boolean {
@@ -92,6 +108,32 @@ export function readParams(bag: Bag, autoApply: boolean): Params {
     boost: num(bag[KEY.boost], RANGE.boost, d.boost),
     center: num(bag[KEY.center], RANGE.center, d.center),
     auto: flag(bag[KEY.auto], d.auto),
+  };
+}
+
+function isEstimate(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0;
+}
+
+/** Whether the bag holds an estimate under the computed key `key`. */
+export function holdsEstimate(bag: Bag, key: string): boolean {
+  return isEstimate(bag[key]);
+}
+
+function estimate(bag: Bag, key: string, range: Range): number | null {
+  const v = bag[key];
+  return isEstimate(v) ? onStep(v, range) : null;
+}
+
+/** The values the photo renders with: while auto is on, the estimates the bag
+ *  holds stand in for the sliders' own values, as the shaders choose them. */
+export function effectiveParams(bag: Bag, autoApply: boolean): Params {
+  const p = readParams(bag, autoApply);
+  if (!p.auto) return p;
+  return {
+    ...p,
+    radius: estimate(bag, KEY.autoRadius, RANGE.radius) ?? p.radius,
+    sensitivity: estimate(bag, KEY.autoSensitivity, RANGE.sensitivity) ?? p.sensitivity,
   };
 }
 
@@ -114,6 +156,7 @@ export function derivedPatch(p: Params): Patch {
     [KEY.maskRadius]: p.radius,
     [KEY.maskBoost]: p.boost,
     [KEY.maskCenter]: p.center,
+    [KEY.maskAuto]: p.auto ? 1 : 0,
   };
 }
 
@@ -137,12 +180,12 @@ export function rederivePatch(bag: Bag, autoApply: boolean): Patch | null {
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
-/** What the controller writes for an estimate: the two values and the mirror
- *  the mask stage reads, nothing else, so `on` keeps following the setting. */
+/** What the controller writes for an estimate: the computed keys alone, so the
+ *  sliders' own values and `on` stay as the user left them. */
 export function autoPatch(radius: number, sensitivity: number): Patch {
   const r = num(radius, RANGE.radius, DEFAULT_RADIUS);
   const s = num(sensitivity, RANGE.sensitivity, DEFAULT_SENSITIVITY);
-  return { [KEY.radius]: r, [KEY.maskRadius]: r, [KEY.sensitivity]: s };
+  return { [KEY.autoRadius]: r, [KEY.maskAutoRadius]: r, [KEY.autoSensitivity]: s };
 }
 
 /** The uniform defaults the stages register with: on and drawing when the

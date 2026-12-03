@@ -3,7 +3,7 @@
 // part of a photo's edit: that lives in the param bag (params.ts).
 
 import { api } from "./runtime";
-import type { StoreApi } from "./safelight";
+import type { AppStore } from "./safelight";
 
 export interface Estimate {
   radius: number;
@@ -31,7 +31,7 @@ export interface UiState {
   bumpSettings(): void;
 }
 
-let current: StoreApi<UiState> | null = null;
+let current: AppStore<UiState> | null = null;
 
 export function initStore(): void {
   current = api().stores.create<UiState>((set) => ({
@@ -49,7 +49,7 @@ export function initStore(): void {
   }));
 }
 
-export function store(): StoreApi<UiState> {
+export function store(): AppStore<UiState> {
   if (!current) throw new Error("[capture-sharpening] store() called before activate()");
   return current;
 }

@@ -5,15 +5,14 @@
 // Testing Library finds controls by their labels.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StateCreator, type StoreApi } from "zustand";
 import type {
   BadgeProps,
   ButtonProps,
-  CaptureOptions,
   CatalogPhoto,
-  CatalogStoreState,
   DevelopParams,
-  DevelopStoreState,
+  DevelopState,
+  ExifData,
   OverlayRect,
   PanelContribution,
   ProcessingStageContribution,
@@ -24,49 +23,84 @@ import type {
   SlotContribution,
   SourceSample,
   StackProps,
-  StateCreator,
-  StoreApi,
   ToggleProps,
-  UiKit,
+  UIKit,
 } from "../../src/safelight";
+
+export type CaptureOptions = NonNullable<Parameters<SafelightAPI["develop"]["captureFrame"]>[1]>;
+
+/** The photo fields the extension reads; the rest of a catalogue record is never touched. */
+export interface PhotoStub {
+  id: string;
+  mimeType: string;
+  exif: Partial<ExifData>;
+}
+
+/** The develop store fields the extension reads and the actions it calls. */
+export type FakeDevelopState = Pick<
+  DevelopState,
+  | "photoId"
+  | "params"
+  | "previewParams"
+  | "previewParamBag"
+  | "paramBag"
+  | "histogram"
+  | "sourceSize"
+  | "setDynParam"
+  | "setDynParams"
+  | "updateMaskBag"
+  | "commitEdit"
+>;
+
+interface FakeCatalogState {
+  photos: CatalogPhoto[];
+}
 
 const e = React.createElement;
 
 const ui = {
   Button: ({ variant: _variant, size: _size, active, full: _full, children, ...rest }: ButtonProps) =>
     e("button", { type: "button", "aria-pressed": active, ...rest }, children),
-  Toggle: ({ checked, onChange, label, ariaLabel }: ToggleProps) =>
+  Toggle: ({ checked, onChange, label, ariaLabel, title, disabled }: ToggleProps) =>
     e(
       "label",
-      null,
+      { title },
       e("input", {
         type: "checkbox",
         checked,
+        disabled,
         "aria-label": ariaLabel ?? (typeof label === "string" ? label : undefined),
         onChange: (ev: React.ChangeEvent<HTMLInputElement>) => onChange(ev.target.checked),
       }),
       label,
     ),
   Badge: ({ children }: BadgeProps) => e("span", { "data-testid": "badge" }, children),
-  Row: ({ children }: RowProps) => e("div", null, children),
-  Stack: ({ children }: StackProps) => e("div", null, children),
-} as unknown as UiKit;
+  Row: ({ children, style }: RowProps) => e("div", { "data-kit": "row", style }, children),
+  Stack: ({ children, style }: StackProps) => e("div", { "data-kit": "stack", style }, children),
+} as unknown as UIKit;
 
-const Slider = ({ label, value, onChange, onCommit, onModifierPreview, min, max, step }: SliderProps) =>
-  e("input", {
-    type: "range",
-    "aria-label": label,
-    value,
-    min,
-    max,
-    step,
-    onChange: (ev: React.ChangeEvent<HTMLInputElement>) => onChange(Number(ev.target.value)),
-    onMouseUp: onCommit,
-    onKeyUp: onCommit,
-    // Alt+pointer-down previews, Alt released ends it; the real Slider tracks the modifier live.
-    onMouseDown: (ev: React.MouseEvent) => onModifierPreview?.(ev.altKey),
-    onMouseLeave: () => onModifierPreview?.(false),
-  });
+const Slider = ({ label, value, onChange, onCommit, onModifierPreview, min, max, step, title, disabled }: SliderProps) =>
+  e(
+    "div",
+    { "data-testid": "slider-row", title },
+    e("input", {
+      type: "range",
+      "aria-label": label,
+      // The prop as given: jsdom snaps a range input's own value to its step.
+      "data-value": String(value),
+      value,
+      min,
+      max,
+      step,
+      disabled,
+      onChange: (ev: React.ChangeEvent<HTMLInputElement>) => onChange(Number(ev.target.value)),
+      onMouseUp: onCommit,
+      onKeyUp: onCommit,
+      // Alt+pointer-down previews, Alt released ends it; the real Slider tracks the modifier live.
+      onMouseDown: (ev: React.MouseEvent) => onModifierPreview?.(ev.altKey),
+      onMouseLeave: () => onModifierPreview?.(false),
+    }),
+  );
 
 const PARAMS = {} as unknown as DevelopParams;
 
@@ -86,9 +120,9 @@ export function flatSample(width: number, height: number, value: number): Source
 
 export interface Rig {
   api: SafelightAPI;
-  develop: StoreApi<DevelopStoreState>;
-  catalog: StoreApi<CatalogStoreState>;
-  ui: UiKit;
+  develop: StoreApi<FakeDevelopState>;
+  catalog: StoreApi<FakeCatalogState>;
+  ui: UIKit;
   commits: string[];
   /** The options of each captureFrame call. */
   captures: CaptureOptions[];
@@ -109,7 +143,7 @@ export interface Rig {
 
 export function fakeApi(
   bag: Record<string, unknown> = {},
-  photos: CatalogPhoto[] = [{ id: "p1", mimeType: "image/x-nikon-nef", exif: { iso: 100 } }],
+  photos: PhotoStub[] = [{ id: "p1", mimeType: "image/x-nikon-nef", exif: { iso: 100 } }],
   frames?: () => Promise<ImageBitmap>,
 ): Rig {
   const commits: string[] = [];
@@ -124,7 +158,7 @@ export function fakeApi(
   const unregisteredStages: string[] = [];
   const unregisteredSlots: string[] = [];
   const never = () => new Promise<ImageBitmap>(() => undefined);
-  const develop: StoreApi<DevelopStoreState> = create<DevelopStoreState>()((set) => ({
+  const develop = create<FakeDevelopState>()((set) => ({
     photoId: "p1",
     params: PARAMS,
     previewParams: null,
@@ -139,7 +173,7 @@ export function fakeApi(
       commits.push(label);
     },
   }));
-  const catalog: StoreApi<CatalogStoreState> = create<CatalogStoreState>()(() => ({ photos }));
+  const catalog = create<FakeCatalogState>()(() => ({ photos: photos as unknown as CatalogPhoto[] }));
   const rig: Rig = {
     api: undefined as unknown as SafelightAPI,
     develop,
@@ -166,16 +200,16 @@ export function fakeApi(
     version: 1,
     extensionId: "capture-sharpening",
     react: React,
-    registerProcessingStage: (c) => void stages.push(c),
-    unregisterProcessingStage: (id) => void unregisteredStages.push(id),
-    registerPanel: (c) => void panels.push(c),
-    registerSlot: (c) => void slots.push(c),
-    unregisterSlot: (id) => void unregisteredSlots.push(id),
-    registerSettings: (c) => void settingsSections.push(c),
+    registerProcessingStage: (c: ProcessingStageContribution) => void stages.push(c),
+    unregisterProcessingStage: (id: string) => void unregisteredStages.push(id),
+    registerPanel: (c: PanelContribution) => void panels.push(c),
+    registerSlot: (c: SlotContribution) => void slots.push(c),
+    unregisterSlot: (id: string) => void unregisteredSlots.push(id),
+    registerSettings: (c: SettingsContribution) => void settingsSections.push(c),
     settings: {
       get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
-      set: (key, value) => rig.setSetting(key, value),
-      onChange: (cb) => {
+      set: (key: string, value: unknown) => rig.setSetting(key, value),
+      onChange: (cb: (key: string, value: unknown) => void) => {
         listeners.add(cb);
         return () => listeners.delete(cb);
       },
@@ -187,26 +221,26 @@ export function fakeApi(
       useDevelopStore: develop,
       useCatalogStore: catalog,
     },
-    cursors: { resolve: (token) => token },
+    cursors: { resolve: (token: string) => token },
     develop: {
       useDevelopOverlay: () => ({ rect: overlay.rect, imageRect: overlay.imageRect === undefined ? overlay.rect : overlay.imageRect, nonce: overlay.nonce }),
-      captureFrame: (_params, options) => {
+      captureFrame: (_params: DevelopParams, options?: CaptureOptions) => {
         captures.push(options ?? {});
         return (frames ?? never)();
       },
       renderPhotoFrame: () => Promise.resolve(null),
       useParamScope: () => ({
         maskId: null,
-        getParam: (key) => develop.getState().paramBag[key],
+        getParam: (key: string) => develop.getState().paramBag[key],
         getParams: () => develop.getState().paramBag,
-        setParams: (patch) => develop.getState().setDynParams(patch),
-        commit: (label) => void develop.getState().commitEdit(label),
+        setParams: (patch: Record<string, unknown>) => develop.getState().setDynParams(patch),
+        commit: (label: string) => void develop.getState().commitEdit(label),
       }),
       readSourceSample: () => {
         rig.sampleReads++;
         return Promise.resolve(rig.sample);
       },
     },
-  } as SafelightAPI;
+  } as unknown as SafelightAPI;
   return rig;
 }

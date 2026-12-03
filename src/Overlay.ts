@@ -7,7 +7,7 @@
 import type { CSSProperties, ReactElement } from "react";
 import { EXT_ID, KEY } from "./params";
 import { api, h } from "./runtime";
-import type { DevelopStoreState } from "./safelight";
+import type { DevelopState } from "./safelight";
 import { createScheduler, type Scheduler } from "./schedule";
 import { store, type ViewMode } from "./store";
 
@@ -24,7 +24,7 @@ export function viewPatch(bag: Readonly<Record<string, unknown>>, view: ViewMode
 }
 
 /** What a view renders from: the photo and this extension's keys. */
-export function viewSignature(state: DevelopStoreState): string {
+export function viewSignature(state: Pick<DevelopState, "photoId" | "paramBag" | "previewParamBag">): string {
   const bag = state.previewParamBag ?? state.paramBag;
   const own: [string, unknown][] = [];
   for (const [key, value] of Object.entries(bag)) {

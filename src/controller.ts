@@ -3,9 +3,9 @@
 // defaults and again when it changes; keep the derived bag keys in step with
 // the edit; when a RAW's live decode is bound and the photo's values are still
 // automatic, measure the radius from the native sample and the sensitivity from
-// the ISO and write them live, the way Lens Correction pushes its uniforms, so
-// opening a photo never adds a history entry. Before the decode is bound only
-// the ISO's sensitivity is written. The Auto button and Reset commit.
+// the ISO and write them live to the computed keys, so opening a photo never
+// adds an edit. Before the decode is bound only the ISO's sensitivity is
+// written. The Auto button and Reset commit.
 
 import { autoSensitivity, estimateRadius } from "./radius";
 import {
@@ -16,12 +16,13 @@ import {
   deriveAll,
   isRawMime,
   isXTransMime,
+  onStep,
   RANGE,
   readParams,
   rederivePatch,
   type Patch,
 } from "./params";
-import type { CatalogPhoto, DevelopStoreState, SafelightAPI } from "./safelight";
+import type { CatalogPhoto, DevelopState, SafelightAPI } from "./safelight";
 import { allStages } from "./stage";
 import { store, type Estimate } from "./store";
 
@@ -42,7 +43,7 @@ function registerStages(): void {
 export function initController(host: SafelightAPI): void {
   api = host;
   registerStages();
-  unsubscribe = api.stores.useDevelopStore.subscribe((state: DevelopStoreState, prev: DevelopStoreState) => {
+  unsubscribe = api.stores.useDevelopStore.subscribe((state: DevelopState, prev: DevelopState) => {
     if (state.photoId !== prev.photoId) {
       onBagChange(state);
       void syncPhoto();
@@ -78,7 +79,7 @@ export function currentPhoto(): CatalogPhoto | null {
 
 /** Repairs mirrors a pasted or older bag left wrong, and re-applies the
  *  remembered estimate when an edit put the values back on automatic. */
-function onBagChange(state: DevelopStoreState): void {
+function onBagChange(state: DevelopState): void {
   const patch = rederivePatch(state.paramBag, autoApply());
   if (patch) state.setDynParams(patch);
   const estimate = state.photoId ? estimates.get(state.photoId) : undefined;
@@ -89,10 +90,9 @@ function pushEstimate(photoId: string, estimate: Estimate): void {
   const dev = api.stores.useDevelopStore.getState();
   if (dev.photoId !== photoId) return;
   store().getState().setEstimate(estimate);
-  const p = readParams(dev.paramBag, autoApply());
-  if (p.auto && (p.radius !== estimate.radius || p.sensitivity !== estimate.sensitivity)) {
-    dev.setDynParams(autoPatch(estimate.radius, estimate.sensitivity));
-  }
+  if (!readParams(dev.paramBag, autoApply()).auto) return;
+  const patch = autoPatch(estimate.radius, estimate.sensitivity);
+  if (Object.entries(patch).some(([key, value]) => dev.paramBag[key] !== value)) dev.setDynParams(patch);
 }
 
 /** Reads the native sample and measures; null when the photo changed meanwhile. */
@@ -101,9 +101,12 @@ async function measure(photoId: string, photo: CatalogPhoto): Promise<Estimate |
   const sample = api.develop.readSourceSample ? await api.develop.readSourceSample() : null;
   if (my !== seq || api.stores.useDevelopStore.getState().photoId !== photoId) return null;
   const r = estimateRadius(sample, isXTransMime(photo.mimeType));
-  const radius = Math.min(RANGE.radius.max, Math.max(RANGE.radius.min, r.radius));
   if (!r.measured) console.warn(`[capture-sharpening] no native sample to measure ${photoId}; the default radius stands`);
-  return { radius, sensitivity: autoSensitivity(photo.exif?.iso), measured: r.measured };
+  return {
+    radius: onStep(r.radius, RANGE.radius),
+    sensitivity: onStep(autoSensitivity(photo.exif?.iso), RANGE.sensitivity),
+    measured: r.measured,
+  };
 }
 
 export async function syncPhoto(): Promise<void> {
@@ -124,8 +127,8 @@ export async function syncPhoto(): Promise<void> {
   // sample to measure yet, but the ISO already gives the sensitivity. The
   // subscription calls again once the live decode replaces it.
   if (!dev.sourceSize.native) {
-    const sensitivity = autoSensitivity(photo.exif?.iso);
-    if (p.sensitivity !== sensitivity) dev.setDynParams({ [KEY.sensitivity]: sensitivity });
+    const sensitivity = onStep(autoSensitivity(photo.exif?.iso), RANGE.sensitivity);
+    if (dev.paramBag[KEY.autoSensitivity] !== sensitivity) dev.setDynParams({ [KEY.autoSensitivity]: sensitivity });
     return;
   }
   const estimate = await measure(dev.photoId, photo);
@@ -134,9 +137,9 @@ export async function syncPhoto(): Promise<void> {
   pushEstimate(dev.photoId, estimate);
 }
 
-/** The Auto button: a fresh measurement, written as an edit with auto back on.
- *  Nothing until the live decode is bound: without its sample the measurement
- *  is the fallback, and committing that would overwrite a real value. */
+/** The Auto button: a fresh measurement, with auto back on as an edit. Nothing
+ *  until the live decode is bound: without its sample the measurement is the
+ *  fallback, and writing that would overwrite a real value. */
 export async function runAuto(): Promise<void> {
   const dev = api.stores.useDevelopStore.getState();
   const photo = currentPhoto();
@@ -149,7 +152,7 @@ export async function runAuto(): Promise<void> {
     if (estimate.measured) estimates.set(photoId, estimate);
     store().getState().setEstimate(estimate);
     const d = api.stores.useDevelopStore.getState();
-    d.setDynParams(deriveAll({ ...readParams(d.paramBag, autoApply()), radius: estimate.radius, sensitivity: estimate.sensitivity, auto: true }));
+    d.setDynParams({ ...deriveAll({ ...readParams(d.paramBag, autoApply()), auto: true }), ...autoPatch(estimate.radius, estimate.sensitivity) });
     void d.commitEdit("Auto capture sharpening");
   } finally {
     store().getState().setBusy(false);

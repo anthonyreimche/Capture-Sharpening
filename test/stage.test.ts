@@ -5,7 +5,7 @@ import { BLEND_VARIABLE, KEY, MASK_STAGE_ID, MAX_DRAWS, SHARPEN_STAGE_ID, SIGMA_
 import { allStages, maskStage, sharpenStage, viewStage } from "../src/stage";
 import { passFetches } from "./fetch-budget";
 
-const ENGINE = ["uTexel", "uPassIndex", "uPassCount", "uSrcLinear", "uSourceSize"];
+const ENGINE = ["uTexel", "uPassIndex", "uPassCount", "uSrcLinear", "uSourceSize", "uPassRect"];
 
 describe("the three stages", () => {
   it("run in decode order, mask before sharpen, with the view last", () => {
@@ -20,6 +20,14 @@ describe("the three stages", () => {
     expect(view.priority).toBe(100000);
     expect([mask.presetScope, sharpen.presetScope, view.presetScope]).toEqual(["global", "global", "per-image"]);
     expect(view.space).toEqual({ encoding: "perceptual", primaries: "rec709" });
+  });
+
+  it("run on a crop of the photo, each pass declaring how far one draw reaches", () => {
+    const [mask, sharpen] = allStages(true);
+    expect(mask.windowSafe).toBe(true);
+    expect(sharpen.windowSafe).toBe(true);
+    expect(mask.passes?.map((p) => p.reach)).toEqual([0, 2, 6, 6]);
+    expect(sharpen.passes?.map((p) => p.reach)).toEqual([0, 4]);
   });
 
   it("hand the blend and the radius map on as inter-stage variables", () => {
@@ -46,12 +54,46 @@ describe("the three stages", () => {
   it("declares the slider keys with their ranges and labels on the stage that owns them", () => {
     const sharpen = sharpenStage(true);
     const mask = maskStage(true);
-    expect(sharpen.uniforms.map((u) => u.key)).toEqual(["on", "iterations", "radius", "boost", "center", "auto", "draws"]);
-    expect(mask.uniforms.map((u) => u.key)).toEqual(["on", "sensitivity", "radius", "boost", "center"]);
+    expect(sharpen.uniforms.map((u) => u.key)).toEqual(["on", "iterations", "radius", "boost", "center", "auto", "draws", "autoRadius"]);
+    expect(mask.uniforms.map((u) => u.key)).toEqual(["on", "sensitivity", "radius", "boost", "center", "auto", "autoRadius", "autoSensitivity"]);
     expect(sharpen.uniforms.find((u) => u.key === "iterations")).toMatchObject({ glslType: "int", default: 8, range: { min: 1, max: 25, step: 1 }, label: "Iterations" });
     expect(mask.uniforms.find((u) => u.key === "sensitivity")).toMatchObject({ default: 0.32, label: "Contrast sensitivity" });
     expect(sharpen.uniforms.find((u) => u.key === "auto")?.label).toBeUndefined();
     expect(KEY.draws).toBe(`${SHARPEN_STAGE_ID}.draws`);
+  });
+
+  // The estimates are worked out for each photo, so History, Copy Settings,
+  // presets and Keyframes leave them alone; the sliders' own keys stay edits.
+  it("declares the per-photo estimates computed and nothing else", () => {
+    const computed = (s: ReturnType<typeof sharpenStage>) => s.uniforms.filter((u) => u.computed === true).map((u) => u.key);
+    expect(computed(sharpenStage(true))).toEqual(["autoRadius"]);
+    expect(computed(maskStage(true))).toEqual(["autoRadius", "autoSensitivity"]);
+    for (const stage of [sharpenStage(true), maskStage(true)]) {
+      for (const u of stage.uniforms.filter((d) => d.computed)) expect(u).toMatchObject({ default: -1 });
+      for (const pass of stage.passes ?? []) {
+        for (const u of pass.uniforms ?? []) expect(u.computed === true).toBe(u.key.startsWith("auto") && u.key !== "auto");
+      }
+    }
+    expect(maskStage(true).uniforms.find((u) => u.key === "auto")?.default).toBe(1);
+  });
+
+  it("select the estimate while auto is on and one is held, else the slider's value", () => {
+    expect(SIGMA_HELPERS).toContain("auto > 0.5 && autoRadius > 0.0 ? autoRadius : radius");
+    expect(MASK_PASS_GATE).toContain("auto > 0.5 && autoSensitivity >= 0.0 ? autoSensitivity : sensitivity");
+    const [mask, sharpen] = allStages(true);
+    const keys = (i: number, s = mask) => s.passes?.[i].uniforms?.map((u) => u.key);
+    expect(keys(1)).toEqual(["sensitivity", "auto", "autoSensitivity"]);
+    expect(keys(3)).toEqual(["radius", "boost", "center", "auto", "autoRadius"]);
+    expect(keys(1, sharpen)).toEqual(["radius", "boost", "center", "auto", "autoRadius"]);
+  });
+
+  // The mask stage hands on values the sharpen and view stages consume, so
+  // core would ignore a dormantWhen there.
+  it("leave the sharpen and view stages out while they are at rest", () => {
+    const [mask, sharpen, view] = allStages(true);
+    expect(sharpen.dormantWhen).toEqual({ on: 0 });
+    expect(view.dormantWhen).toEqual({ mode: 0 });
+    expect(mask.dormantWhen).toBeUndefined();
   });
 
   it("keeps the view switch off by default, with no slider of its own", () => {
@@ -101,8 +143,13 @@ describe("the shaders mirror the model's corrected maths", () => {
     expect(MASK_PASS_LUMA).not.toContain(">=");
   });
 
-  it("place the radius map on integer pixel indices, not pixel centres", () => {
-    expect(SIGMA_HELPERS).toContain("uv * full - 0.5");
+  it("place the radius map on integer pixel indices of the photo, not pixel centres", () => {
+    expect(SIGMA_HELPERS).toContain("sourceUv(uv) * full - 0.5");
+  });
+
+  it("take the photo's size from the pixels a pass covers, and the density from those alone", () => {
+    expect(SIGMA_HELPERS).toContain("vec2 full = covered / uPassRect.zw;");
+    expect(SIGMA_HELPERS).toContain("max(res.x, res.y) / max(covered.x, covered.y)");
   });
 
   it("round the pass size before testing the border", () => {
