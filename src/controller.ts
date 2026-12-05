@@ -5,11 +5,14 @@
 // automatic, measure the radius from the native sample and the sensitivity from
 // the ISO and write them live to the computed keys, so opening a photo never
 // adds an edit. Before the decode is bound only the ISO's sensitivity is
-// written. The Auto button and Reset commit.
+// written. The Auto button and Reset commit. An export of a photo that isn't
+// open measures it from its own decode (computeUniforms, Safelight 3.2.10).
 
 import { autoSensitivity, estimateRadius } from "./radius";
 import {
   KEY,
+  MASK_STAGE_ID,
+  SHARPEN_STAGE_ID,
   STAGE_IDS,
   autoPatch,
   defaultParams,
@@ -22,7 +25,7 @@ import {
   rederivePatch,
   type Patch,
 } from "./params";
-import type { CatalogPhoto, DevelopState, SafelightAPI } from "./safelight";
+import type { CatalogPhoto, ComputeUniformsInput, DevelopState, SafelightAPI, UniformValue } from "./safelight";
 import { allStages } from "./stage";
 import { store, type Estimate } from "./store";
 
@@ -37,7 +40,42 @@ export function autoApply(): boolean {
 }
 
 function registerStages(): void {
-  for (const stage of allStages(autoApply())) api.registerProcessingStage(stage);
+  for (const stage of allStages(autoApply())) {
+    const prefix = `${stage.id}.`;
+    const own = stage.id === MASK_STAGE_ID || stage.id === SHARPEN_STAGE_ID;
+    api.registerProcessingStage(own ? { ...stage, computeUniforms: (input) => estimatesFor(input, prefix) } : stage);
+  }
+}
+
+const forExport = new WeakMap<ComputeUniformsInput, Promise<Patch | null>>();
+
+/** The estimates for a photo an export draws while it isn't open, measured
+ *  as for the open photo, once per photo: core hands both stages the same
+ *  input. Null draws what the photo has stored: not a RAW, set by hand, or no
+ *  native sample to measure. */
+function exportEstimates(input: ComputeUniformsInput): Promise<Patch | null> {
+  let estimates = forExport.get(input);
+  if (!estimates) {
+    estimates = (async () => {
+      const { photo } = input;
+      if (!isRawMime(photo.mimeType) || !readParams(input.paramBag, autoApply()).auto) return null;
+      const sample = await input.readSourceSample();
+      if (!sample) return null;
+      const radius = onStep(estimateRadius(sample, isXTransMime(photo.mimeType)).radius, RANGE.radius);
+      return autoPatch(radius, onStep(autoSensitivity(photo.exif?.iso), RANGE.sensitivity));
+    })();
+    forExport.set(input, estimates);
+  }
+  return estimates;
+}
+
+/** One stage's share of exportEstimates, by uniform key. */
+async function estimatesFor(input: ComputeUniformsInput, prefix: string): Promise<Record<string, UniformValue> | null> {
+  const patch = await exportEstimates(input);
+  if (!patch) return null;
+  const own: Record<string, UniformValue> = {};
+  for (const [key, value] of Object.entries(patch)) if (key.startsWith(prefix) && value !== undefined) own[key.slice(prefix.length)] = value;
+  return own;
 }
 
 export function initController(host: SafelightAPI): void {

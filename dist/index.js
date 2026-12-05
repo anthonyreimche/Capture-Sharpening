@@ -139,7 +139,7 @@ function S(e, t, n) {
 	let r = e[t];
 	return x(r) ? _(r, n) : null;
 }
-function C(e, t) {
+function te(e, t) {
 	let n = b(e, t);
 	return n.auto ? {
 		...n,
@@ -147,7 +147,7 @@ function C(e, t) {
 		sensitivity: S(e, d.autoSensitivity, f.sensitivity) ?? n.sensitivity
 	} : n;
 }
-function te(e) {
+function ne(e) {
 	return {
 		[d.on]: +!!e.on,
 		[d.iterations]: e.iterations,
@@ -158,7 +158,7 @@ function te(e) {
 		[d.auto]: +!!e.auto
 	};
 }
-function w(e) {
+function C(e) {
 	return {
 		[d.maskOn]: +!!e.on,
 		[d.draws]: e.on ? 2 * e.iterations : 0,
@@ -168,21 +168,21 @@ function w(e) {
 		[d.maskAuto]: +!!e.auto
 	};
 }
-function T(e) {
+function w(e) {
 	return {
-		...te(e),
-		...w(e)
+		...ne(e),
+		...C(e)
 	};
 }
-function ne(e, t) {
-	let n = w(b(e, t)), r = w(g(t)), i = {};
+function re(e, t) {
+	let n = C(b(e, t)), r = C(g(t)), i = {};
 	for (let [t, a] of Object.entries(n)) {
 		let n = e[t];
 		(typeof n == "number" && Number.isFinite(n) ? n : r[t]) !== a && (i[t] = a);
 	}
 	return Object.keys(i).length > 0 ? i : null;
 }
-function E(e, t) {
+function T(e, t) {
 	let n = v(e, f.radius, p), r = v(t, f.sensitivity, m);
 	return {
 		[d.autoRadius]: n,
@@ -190,16 +190,16 @@ function E(e, t) {
 		[d.autoSensitivity]: r
 	};
 }
-function re(e) {
+function ie(e) {
 	return {
 		on: +!!e,
 		draws: e ? 16 : 0
 	};
 }
-function ie(e) {
+function ae(e) {
 	return typeof e == "string" && e.startsWith("image/x-");
 }
-function ae(e) {
+function E(e) {
 	return e === "image/x-fuji-raf";
 }
 //#endregion
@@ -233,7 +233,7 @@ function me(e) {
 	}
 	return t.includes(".") ? t : `${t}.0`;
 }
-var k = me, he = `vec3(${k(O[0])}, ${k(O[1])}, ${k(O[2])})`, A = -1e4, j = "< -1000.0", M = `
+var k = me, he = `vec3(${k(O[0])}, ${k(O[1])}, ${k(O[2])})`, A = -1e4, j = "< -1000.0", ge = `
 float csSigmaSource(vec2 uv) {
   vec2 res = 1.0 / uTexel;
   vec2 covered = uSourceSize.x > 0.0 ? uSourceSize : res;
@@ -253,7 +253,7 @@ float csSigmaPass(vec2 uv) {
   vec2 covered = uSourceSize.x > 0.0 ? uSourceSize : res;
   return max(${k(le)}, csSigmaSource(uv) * max(res.x, res.y) / max(covered.x, covered.y));
 }
-`, N = `
+`, M = `
 vec3 csTap(vec2 q, int dx, int dy) {
   vec3 s = readPrev((q + vec2(float(dx), float(dy)) + 0.5) * uTexel);
   return vec3(s.x, s.x * s.x, s.y);
@@ -262,12 +262,12 @@ float csBlendW(int i) { i = i < 0 ? -i : i; return ${pe.slice(6).map((e, t) => (
 	w: e,
 	i: t
 })).reduceRight((e, { w: t, i: n }) => `(i == ${n} ? ${k(t)} : ${e})`, "0.0")}; }
-`, ge = `
+`, _e = `
 {
   float Y = max(0.0, dot(c, ${he}));
   float hot = (!uSrcLinear || max(c.r, max(c.g, c.b)) > ${k(oe)} || Y < ${k(D)}) ? 1.0 : 0.0;
   c = vec3(Y, hot, 0.0);
-}`, _e = `
+}`, ve = `
 {
   vec2 res = floor(1.0 / uTexel + 0.5);
   vec2 p = floor(vUv * res);
@@ -291,7 +291,7 @@ float csBlendW(int i) { i = i < 0 ? -i : i; return ${pe.slice(6).map((e, t) => (
   bool border = p.x < 2.0 || p.y < 2.0 || p.x > res.x - 3.0 || p.y > res.y - 3.0;
   float mask = (border || acc.z > 0.5) ? 0.0 : 1.0;
   c = vec3(c.x, clamp(mask * 1.01011 * (weight - 0.01), 0.0, 1.0), 0.0);
-}`, ve = "\n{\n  float acc = 0.0;\n  for (int i = -6; i <= 6; i++) {\n    acc += csBlendW(i) * readPrev(vUv + vec2(float(i), 0.0) * uTexel).y;\n  }\n  c = vec3(c.x, acc, c.y);\n}", ye = `
+}`, ye = "\n{\n  float acc = 0.0;\n  for (int i = -6; i <= 6; i++) {\n    acc += csBlendW(i) * readPrev(vUv + vec2(float(i), 0.0) * uTexel).y;\n  }\n  c = vec3(c.x, acc, c.y);\n}", be = `
 {
   float acc = 0.0;
   for (int i = -6; i <= 6; i++) {
@@ -300,12 +300,12 @@ float csBlendW(int i) { i = i < 0 ? -i : i; return ${pe.slice(6).map((e, t) => (
   float raw = c.z;
   float w = 1.0 / (1.0 + exp(5.0 - 10.0 * (raw - acc)));
   c = vec3(${k(A)}, clamp(w * raw + (1.0 - w) * acc, 0.0, 1.0), csSigmaSource(vUv));
-}`, be = "\n{\n  lin = lin;\n}", xe = `
+}`, xe = "\n{\n  lin = lin;\n}", Se = `
 {
   float Y = max(0.0, dot(c, ${he}));
   c = vec3(Y, ${k(A)}, Y);
 }`;
-function P(e, t) {
+function N(e, t) {
 	return `
       for (int dy = -${e}; dy <= ${e}; dy++) {
         for (int dx = -${e}; dx <= ${e}; dx++) {
@@ -319,47 +319,47 @@ function P(e, t) {
         }
       }`;
 }
-var Se = `
+var Ce = `
 {
   if (uSrcLinear) {
     bool mul = (uPassIndex % 2) == 1;
     float s = csSigmaPass(vUv);
     float acc = 0.0;
     float wsum = 0.0;
-    if (s < ${k(se)}) {${P(2, de)}
-    } else {${P(4, fe)}
+    if (s < ${k(se)}) {${N(2, de)}
+    } else {${N(4, fe)}
     }
     float blurred = acc / wsum;
     c = mul ? vec3(c.x, ${k(A)}, c.z * blurred) : vec3(c.x, c.x / max(blurred, ${k(D)}), c.z);
   }
-}`, Ce = `
+}`, we = `
 if (on > 0.5 && stageResult.y ${j} && isv_${l} > 0.0) {
   float Y = stageResult.x;
   float Yn = mix(Y, stageResult.z, clamp(isv_${l}, 0.0, 1.0));
   lin *= Yn / max(Y, ${k(D)});
-}`, we = `
+}`, Te = `
 if (mode == 1) {
   c = vec3(isv_${l});
 } else if (mode == 2) {
   c = vec3(isv_${u} / ${k(ce)});
-}`, F = (e, t, n, r) => ({
+}`, P = (e, t, n, r) => ({
 	key: e,
 	glslType: "float",
 	default: t,
 	...n ? { range: { ...n } } : {},
 	...r ? { label: r } : {}
-}), I = (e, t, n, r) => ({
-	...F(e, t, n, r),
+}), Ee = (e, t, n, r) => ({
+	...P(e, t, n, r),
 	glslType: "int"
-}), L = {
+}), F = {
 	key: "on",
 	max: 1
-}, R = (e) => ({
-	...F(e, -1),
+}, I = (e) => ({
+	...P(e, -1),
 	computed: !0
 });
-function Te(e) {
-	let t = F("on", re(e).on), n = F("sensitivity", m, f.sensitivity, "Contrast sensitivity"), r = F("radius", p), i = F("boost", 0), o = F("center", 0), s = F("auto", 1), c = R("autoRadius"), d = R("autoSensitivity");
+function De(e) {
+	let t = P("on", ie(e).on), n = P("sensitivity", m, f.sensitivity, "Contrast sensitivity"), r = P("radius", p), i = P("boost", 0), o = P("center", 0), s = P("auto", 1), c = I("autoRadius"), d = I("autoSensitivity");
 	return {
 		id: a,
 		name: "Capture Sharpening mask",
@@ -378,14 +378,14 @@ function Te(e) {
 		],
 		passes: [
 			{
-				glsl: ge,
-				iterations: L,
+				glsl: _e,
+				iterations: F,
 				reach: 0
 			},
 			{
-				glsl: _e,
-				helpers: N,
-				iterations: L,
+				glsl: ve,
+				helpers: M,
+				iterations: F,
 				uniforms: [
 					n,
 					s,
@@ -394,15 +394,15 @@ function Te(e) {
 				reach: 2
 			},
 			{
-				glsl: ve,
-				helpers: N,
-				iterations: L,
+				glsl: ye,
+				helpers: M,
+				iterations: F,
 				reach: 6
 			},
 			{
-				glsl: ye,
-				helpers: N + M,
-				iterations: L,
+				glsl: be,
+				helpers: M + ge,
+				iterations: F,
 				uniforms: [
 					r,
 					i,
@@ -413,7 +413,7 @@ function Te(e) {
 				reach: 6
 			}
 		],
-		glsl: be,
+		glsl: xe,
 		produces: [{
 			name: l,
 			glslType: "float",
@@ -426,8 +426,8 @@ function Te(e) {
 		presetScope: "global"
 	};
 }
-function Ee(e) {
-	let t = re(e), n = F("on", t.on), r = I("iterations", 8, f.iterations, "Iterations"), i = F("radius", p, f.radius, "Radius"), s = F("boost", 0, f.boost, "Corner boost"), c = F("center", 0, f.center, "Sharp centre"), u = F("auto", 1), d = I("draws", t.draws), m = R("autoRadius");
+function Oe(e) {
+	let t = ie(e), n = P("on", t.on), r = Ee("iterations", 8, f.iterations, "Iterations"), i = P("radius", p, f.radius, "Radius"), s = P("boost", 0, f.boost, "Corner boost"), c = P("center", 0, f.center, "Sharp centre"), u = P("auto", 1), d = Ee("draws", t.draws), m = I("autoRadius");
 	return {
 		id: o,
 		name: "Capture Sharpening",
@@ -446,12 +446,12 @@ function Ee(e) {
 			m
 		],
 		passes: [{
-			glsl: xe,
-			iterations: L,
+			glsl: Se,
+			iterations: F,
 			reach: 0
 		}, {
-			glsl: Se,
-			helpers: M,
+			glsl: Ce,
+			helpers: ge,
 			iterations: {
 				key: "draws",
 				max: h
@@ -465,13 +465,13 @@ function Ee(e) {
 			],
 			reach: 4
 		}],
-		glsl: Ce,
+		glsl: we,
 		consumes: [l],
 		dormantWhen: { on: 0 },
 		presetScope: "global"
 	};
 }
-function De() {
+function ke() {
 	return {
 		id: s,
 		name: "Capture Sharpening view",
@@ -481,7 +481,7 @@ function De() {
 			encoding: "perceptual",
 			primaries: "rec709"
 		},
-		glsl: we,
+		glsl: Te,
 		uniforms: [{
 			key: "mode",
 			glslType: "int",
@@ -492,31 +492,31 @@ function De() {
 		presetScope: "per-image"
 	};
 }
-function Oe(e) {
+function Ae(e) {
 	return [
-		Te(e),
-		Ee(e),
-		De()
+		De(e),
+		Oe(e),
+		ke()
 	];
 }
 //#endregion
 //#region src/runtime.ts
-var z = null;
-function ke(e) {
-	z = e;
+var L = null;
+function je(e) {
+	L = e;
 }
-function B() {
-	if (!z) throw Error("[capture-sharpening] api() called before activate()");
-	return z;
+function R() {
+	if (!L) throw Error("[capture-sharpening] api() called before activate()");
+	return L;
 }
-function V(e, t, ...n) {
-	return B().react.createElement(e, t, ...n);
+function z(e, t, ...n) {
+	return R().react.createElement(e, t, ...n);
 }
 //#endregion
 //#region src/store.ts
-var H = null;
-function Ae() {
-	H = B().stores.create((e) => ({
+var B = null;
+function Me() {
+	B = R().stores.create((e) => ({
 		photoId: null,
 		isRaw: !1,
 		estimate: null,
@@ -535,65 +535,88 @@ function Ae() {
 		bumpSettings: () => e((e) => ({ settingsVersion: e.settingsVersion + 1 }))
 	}));
 }
-function U() {
-	if (!H) throw Error("[capture-sharpening] store() called before activate()");
-	return H;
+function V() {
+	if (!B) throw Error("[capture-sharpening] store() called before activate()");
+	return B;
 }
 //#endregion
 //#region src/controller.ts
-var W, G = null, K = null, q = 0, J = /* @__PURE__ */ new Map();
-function Y() {
-	return W.settings.get("autoApply", !0);
-}
-function je() {
-	for (let e of Oe(Y())) W.registerProcessingStage(e);
-}
-function Me(e) {
-	W = e, je(), G = W.stores.useDevelopStore.subscribe((e, t) => {
-		if (e.photoId !== t.photoId) {
-			X(e), Q();
-			return;
-		}
-		e.sourceSize.native !== t.sourceSize.native && Q(), e.paramBag !== t.paramBag && X(e);
-	}), K = W.settings.onChange((e) => {
-		e === "autoApply" && (je(), X(W.stores.useDevelopStore.getState()), U().getState().bumpSettings());
-	}), Q();
+var H, U = null, W = null, G = 0, K = /* @__PURE__ */ new Map();
+function q() {
+	return H.settings.get("autoApply", !0);
 }
 function Ne() {
-	if (G?.(), G = null, K?.(), K = null, q++, J.clear(), W) for (let e of c) W.unregisterProcessingStage(e);
+	for (let e of Ae(q())) {
+		let t = `${e.id}.`, n = e.id === a || e.id === o;
+		H.registerProcessingStage(n ? {
+			...e,
+			computeUniforms: (e) => Ie(e, t)
+		} : e);
+	}
 }
-function Pe() {
-	let e = W.stores.useDevelopStore.getState().photoId;
-	return e ? W.stores.useCatalogStore.getState().photos.find((t) => t.id === e) ?? null : null;
+var Pe = /* @__PURE__ */ new WeakMap();
+function Fe(e) {
+	let t = Pe.get(e);
+	return t || (t = (async () => {
+		let { photo: t } = e;
+		if (!ae(t.mimeType) || !b(e.paramBag, q()).auto) return null;
+		let i = await e.readSourceSample();
+		return i ? T(_(n(i, E(t.mimeType)).radius, f.radius), _(r(t.exif?.iso), f.sensitivity)) : null;
+	})(), Pe.set(e, t)), t;
 }
-function X(e) {
-	let t = ne(e.paramBag, Y());
+async function Ie(e, t) {
+	let n = await Fe(e);
+	if (!n) return null;
+	let r = {};
+	for (let [e, i] of Object.entries(n)) e.startsWith(t) && i !== void 0 && (r[e.slice(t.length)] = i);
+	return r;
+}
+function Le(e) {
+	H = e, Ne(), U = H.stores.useDevelopStore.subscribe((e, t) => {
+		if (e.photoId !== t.photoId) {
+			J(e), X();
+			return;
+		}
+		e.sourceSize.native !== t.sourceSize.native && X(), e.paramBag !== t.paramBag && J(e);
+	}), W = H.settings.onChange((e) => {
+		e === "autoApply" && (Ne(), J(H.stores.useDevelopStore.getState()), V().getState().bumpSettings());
+	}), X();
+}
+function Re() {
+	if (U?.(), U = null, W?.(), W = null, G++, K.clear(), H) for (let e of c) H.unregisterProcessingStage(e);
+}
+function ze() {
+	let e = H.stores.useDevelopStore.getState().photoId;
+	return e ? H.stores.useCatalogStore.getState().photos.find((t) => t.id === e) ?? null : null;
+}
+function J(e) {
+	let t = re(e.paramBag, q());
 	t && e.setDynParams(t);
-	let n = e.photoId ? J.get(e.photoId) : void 0;
-	n && Z(e.photoId, n);
+	let n = e.photoId ? K.get(e.photoId) : void 0;
+	n && Y(e.photoId, n);
 }
-function Z(e, t) {
-	let n = W.stores.useDevelopStore.getState();
-	if (n.photoId !== e || (U().getState().setEstimate(t), !b(n.paramBag, Y()).auto)) return;
-	let r = E(t.radius, t.sensitivity);
+function Y(e, t) {
+	let n = H.stores.useDevelopStore.getState();
+	if (n.photoId !== e || (V().getState().setEstimate(t), !b(n.paramBag, q()).auto)) return;
+	let r = T(t.radius, t.sensitivity);
 	Object.entries(r).some(([e, t]) => n.paramBag[e] !== t) && n.setDynParams(r);
 }
-async function Fe(e, t) {
-	let i = ++q, a = W.develop.readSourceSample ? await W.develop.readSourceSample() : null;
-	if (i !== q || W.stores.useDevelopStore.getState().photoId !== e) return null;
-	let o = n(a, ae(t.mimeType));
+async function Be(e, t) {
+	let i = ++G, a = H.develop.readSourceSample ? await H.develop.readSourceSample() : null;
+	if (i !== G || H.stores.useDevelopStore.getState().photoId !== e) return null;
+	let o = n(a, E(t.mimeType));
 	return o.measured || console.warn(`[capture-sharpening] no native sample to measure ${e}; the default radius stands`), {
 		radius: _(o.radius, f.radius),
 		sensitivity: _(r(t.exif?.iso), f.sensitivity),
 		measured: o.measured
 	};
 }
-async function Q() {
-	let e = W.stores.useDevelopStore.getState(), t = Pe(), n = t ? ie(t.mimeType) : !1, i = U().getState();
-	if ((i.photoId !== e.photoId || i.isRaw !== n) && i.setPhoto(e.photoId, n), !e.photoId || !t || !n || !b(e.paramBag, Y()).auto) return;
-	let a = J.get(e.photoId);
+async function X() {
+	let e = H.stores.useDevelopStore.getState(), t = ze(), n = t ? ae(t.mimeType) : !1, i = V().getState();
+	if ((i.photoId !== e.photoId || i.isRaw !== n) && i.setPhoto(e.photoId, n), !e.photoId || !t || !n || !b(e.paramBag, q()).auto) return;
+	let a = K.get(e.photoId);
 	if (a) {
-		Z(e.photoId, a);
+		Y(e.photoId, a);
 		return;
 	}
 	if (!e.sourceSize.native) {
@@ -601,33 +624,33 @@ async function Q() {
 		e.paramBag[d.autoSensitivity] !== n && e.setDynParams({ [d.autoSensitivity]: n });
 		return;
 	}
-	let o = await Fe(e.photoId, t);
-	o && (o.measured && J.set(e.photoId, o), Z(e.photoId, o));
+	let o = await Be(e.photoId, t);
+	o && (o.measured && K.set(e.photoId, o), Y(e.photoId, o));
 }
-async function Ie() {
-	let e = W.stores.useDevelopStore.getState(), t = Pe();
+async function Ve() {
+	let e = H.stores.useDevelopStore.getState(), t = ze();
 	if (!e.photoId || !t || !e.sourceSize.native) return;
 	let n = e.photoId;
-	U().getState().setBusy(!0);
+	V().getState().setBusy(!0);
 	try {
-		let e = await Fe(n, t);
+		let e = await Be(n, t);
 		if (!e) return;
-		e.measured && J.set(n, e), U().getState().setEstimate(e);
-		let r = W.stores.useDevelopStore.getState();
+		e.measured && K.set(n, e), V().getState().setEstimate(e);
+		let r = H.stores.useDevelopStore.getState();
 		r.setDynParams({
-			...T({
-				...b(r.paramBag, Y()),
+			...w({
+				...b(r.paramBag, q()),
 				auto: !0
 			}),
-			...E(e.radius, e.sensitivity)
+			...T(e.radius, e.sensitivity)
 		}), r.commitEdit("Auto capture sharpening");
 	} finally {
-		U().getState().setBusy(!1);
+		V().getState().setBusy(!1);
 	}
 }
-function Le() {
-	let e = W.stores.useDevelopStore.getState(), t = {
-		...T(g(Y())),
+function He() {
+	let e = H.stores.useDevelopStore.getState(), t = {
+		...w(g(q())),
 		[d.on]: void 0,
 		[d.maskOn]: void 0,
 		[d.draws]: void 0
@@ -636,7 +659,7 @@ function Le() {
 }
 //#endregion
 //#region src/schedule.ts
-function Re(e, t) {
+function Ue(e, t) {
 	let n = !1, r = !1, i = !1, a = null, o = -Infinity, s = () => {
 		a = null, !n && (r = !0, o = Date.now(), e().catch(() => void 0).finally(() => {
 			r = !1, i && !n && (i = !1, c());
@@ -657,31 +680,31 @@ function Re(e, t) {
 		}
 	};
 }
-var ze = `${i}.`;
-function Be(e, t) {
+var Z = `${i}.`;
+function We(e, t) {
 	let n = {};
-	for (let [t, r] of Object.entries(e)) t.startsWith(ze) && (n[t] = r);
+	for (let [t, r] of Object.entries(e)) t.startsWith(Z) && (n[t] = r);
 	return {
 		...n,
 		[d.viewMode]: t
 	};
 }
-function Ve(e) {
+function Ge(e) {
 	let t = e.previewParamBag ?? e.paramBag, n = [];
-	for (let [e, r] of Object.entries(t)) e.startsWith(ze) && e !== d.viewMode && n.push([e, r]);
+	for (let [e, r] of Object.entries(t)) e.startsWith(Z) && e !== d.viewMode && n.push([e, r]);
 	return n.sort(([e], [t]) => e < t ? -1 : +(e > t)), JSON.stringify([e.photoId, n]);
 }
-function He() {
-	let { useEffect: e, useRef: t, useState: n } = B().react, r = U()((e) => e.view), i = B().develop.useDevelopOverlay(), a = B().stores.useDevelopStore, o = a((e) => r ? Ve(e) : ""), s = t(null), c = t(null), l = t(i.nonce), u = t(null), [d, f] = n(null);
+function Ke() {
+	let { useEffect: e, useRef: t, useState: n } = R().react, r = V()((e) => e.view), i = R().develop.useDevelopOverlay(), a = R().stores.useDevelopStore, o = a((e) => r ? Ge(e) : ""), s = t(null), c = t(null), l = t(i.nonce), u = t(null), [d, f] = n(null);
 	l.current = i.nonce, e(() => {
 		if (!r) {
 			u.current?.close(), u.current = null, f(null);
 			return;
 		}
-		let e = !0, t = Re(async () => {
-			let t = l.current, n = a.getState(), i = await B().develop.captureFrame(n.previewParams ?? n.params, {
+		let e = !0, t = Ue(async () => {
+			let t = l.current, n = a.getState(), i = await R().develop.captureFrame(n.previewParams ?? n.params, {
 				asShown: !0,
-				paramBag: Be(n.previewParamBag ?? n.paramBag, r)
+				paramBag: We(n.previewParamBag ?? n.paramBag, r)
 			});
 			if (!e) {
 				i.close();
@@ -705,7 +728,7 @@ function He() {
 	return e(() => {
 		let e = s.current;
 		e && d && p && (e.width = d.bitmap.width, e.height = d.bitmap.height, e.getContext("2d")?.drawImage(d.bitmap, 0, 0));
-	}, [d, p]), !p || !i.rect ? null : V("canvas", {
+	}, [d, p]), !p || !i.rect ? null : z("canvas", {
 		ref: s,
 		"data-testid": "capture-view",
 		style: {
@@ -720,7 +743,7 @@ function He() {
 }
 //#endregion
 //#region src/Panel.ts
-var $ = "Capture sharpening applies to RAW photos only.", Ue = "Needs the photo's full decode", We = "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.", Ge = [
+var Q = "Capture sharpening applies to RAW photos only.", qe = "Needs the photo's full decode", Je = "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.", $ = [
 	{
 		key: "iterations",
 		label: "Iterations",
@@ -760,23 +783,23 @@ var $ = "Capture sharpening applies to RAW photos only.", Ue = "Needs the photo'
 		needsBoost: !0
 	}
 ];
-function Ke() {
-	let e = B(), t = e.components.Slider, { Button: n, Toggle: r, Row: i, Stack: a, Badge: o } = e.ui, s = e.stores.useDevelopStore, c = s((e) => e.paramBag), l = s((e) => e.sourceSize.native), u = U()((e) => e.isRaw), f = U()((e) => e.estimate), p = U()((e) => e.busy);
-	U()((e) => e.settingsVersion);
-	let m = C(c, Y()), h = (e) => s.getState().setDynParams(T(e)), g = (e) => void s.getState().commitEdit(e), _ = () => b(s.getState().paramBag, Y()), v = () => C(s.getState().paramBag, Y()), y = (e) => f?.measured === !0 || e.estimateKey !== void 0 && ee(c, e.estimateKey) || typeof c[d[e.key]] == "number", x = Ge.filter((e) => e.clearsAuto), S = m.auto ? V("span", u ? { title: x.map((e) => `${e.label}: ${y(e) ? "auto" : "default"}.`).join(" ") } : {
-		title: $,
+function Ye() {
+	let e = R(), t = e.components.Slider, { Button: n, Toggle: r, Row: i, Stack: a, Badge: o } = e.ui, s = e.stores.useDevelopStore, c = s((e) => e.paramBag), l = s((e) => e.sourceSize.native), u = V()((e) => e.isRaw), f = V()((e) => e.estimate), p = V()((e) => e.busy);
+	V()((e) => e.settingsVersion);
+	let m = te(c, q()), h = (e) => s.getState().setDynParams(w(e)), g = (e) => void s.getState().commitEdit(e), _ = () => b(s.getState().paramBag, q()), v = () => te(s.getState().paramBag, q()), y = (e) => f?.measured === !0 || e.estimateKey !== void 0 && ee(c, e.estimateKey) || typeof c[d[e.key]] == "number", x = $.filter((e) => e.clearsAuto), S = m.auto ? z("span", u ? { title: x.map((e) => `${e.label}: ${y(e) ? "auto" : "default"}.`).join(" ") } : {
+		title: Q,
 		style: { opacity: .45 }
-	}, V(o, { children: x.every(y) ? "auto" : "default" })) : null;
-	return V(a, {
+	}, z(o, { children: x.every(y) ? "auto" : "default" })) : null;
+	return z(a, {
 		gap: 6,
 		style: { padding: 12 }
-	}, V(i, {
+	}, z(i, {
 		gap: 8,
 		style: { flexWrap: "wrap" }
-	}, V(r, {
+	}, z(r, {
 		checked: m.on,
 		label: "Capture sharpening",
-		title: u ? void 0 : $,
+		title: u ? void 0 : Q,
 		disabled: !u,
 		onChange: (e) => {
 			h({
@@ -784,18 +807,18 @@ function Ke() {
 				on: e
 			}), g(e ? "Capture sharpening on" : "Capture sharpening off");
 		}
-	}), V(i, {
+	}), z(i, {
 		gap: 6,
 		style: { marginLeft: "auto" }
-	}, S, V(n, {
+	}, S, z(n, {
 		size: "sm",
 		disabled: p || !u || !l,
-		title: u ? l ? void 0 : Ue : $,
-		onClick: () => void Ie()
-	}, "Auto"))), V(a, { gap: 2 }, ...Ge.filter((e) => !e.needsBoost || m.boost > 0).map((e) => V(t, {
+		title: u ? l ? void 0 : qe : Q,
+		onClick: () => void Ve()
+	}, "Auto"))), z(a, { gap: 2 }, ...$.filter((e) => !e.needsBoost || m.boost > 0).map((e) => z(t, {
 		key: e.key,
 		label: e.label,
-		title: u ? e.key === "radius" ? We : void 0 : $,
+		title: u ? e.key === "radius" ? Je : void 0 : Q,
 		disabled: !u,
 		value: m[e.key],
 		min: e.min,
@@ -811,14 +834,14 @@ function Ke() {
 			[e.key]: t
 		}),
 		onCommit: () => g(`Capture sharpening ${e.label}`),
-		onModifierPreview: e.view ? (t) => U().getState().setView(t ? e.view : 0) : void 0
+		onModifierPreview: e.view ? (t) => V().getState().setView(t ? e.view : 0) : void 0
 	}))));
 }
 //#endregion
 //#region src/index.ts
-var qe = `${i}.panel`, Je = `${i}.overlay`;
-function Ye(e) {
-	ke(e), Ae(), e.registerSettings({
+var Xe = `${i}.panel`, Ze = `${i}.overlay`;
+function Qe(e) {
+	je(e), Me(), e.registerSettings({
 		title: "Capture Sharpening",
 		keywords: [
 			"capture",
@@ -833,10 +856,10 @@ function Ye(e) {
 			type: "boolean",
 			default: !0
 		}]
-	}), Me(e), e.registerPanel({
-		id: qe,
+	}), Le(e), e.registerPanel({
+		id: Xe,
 		title: "Capture Sharpening",
-		component: Ke,
+		component: Ye,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -844,21 +867,21 @@ function Ye(e) {
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: Le
+		onReset: He
 	}), e.registerSlot({
-		id: Je,
+		id: Ze,
 		slot: "develop-canvas-overlay",
-		component: He,
+		component: Ke,
 		order: 50
 	});
 }
-function Xe() {
-	Ne();
+function $e() {
+	Re();
 	try {
-		U().getState().setView(0);
+		V().getState().setView(0);
 	} catch {}
 }
 //#endregion
-export { Ye as activate, Xe as deactivate };
+export { Qe as activate, $e as deactivate };
 
 //# sourceMappingURL=index.js.map

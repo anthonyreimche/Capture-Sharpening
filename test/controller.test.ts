@@ -3,6 +3,7 @@ import { disposeController, initController, runAuto, resetAll } from "../src/con
 import { EDIT_KEYS, KEY, MASK_STAGE_ID, SHARPEN_STAGE_ID, VIEW_STAGE_ID, readParams } from "../src/params";
 import { initRuntime } from "../src/runtime";
 import { initStore, store } from "../src/store";
+import type { CatalogPhoto, ComputeUniformsInput, ProcessingStageContribution, SourceSample } from "../src/safelight";
 import { fakeApi, flatSample, type PhotoStub, type Rig } from "./support/fake-api";
 
 let rig: Rig;
@@ -201,5 +202,82 @@ describe("actions", () => {
     expect(readParams(bag, true).on).toBe(true);
     expect(readParams(bag, false).on).toBe(false);
     expect(rig.commits).toEqual(["Capture sharpening reset"]);
+  });
+});
+
+// Safelight 3.2.10: an export of a photo that isn't open in Develop draws what
+// the stages' computeUniforms work out, since such a photo holds only the
+// estimates stored when it was last open, and one never opened holds none.
+describe("estimates for an export of a photo that isn't open", () => {
+  const latest = (id: string): ProcessingStageContribution => rig.stages.filter((s) => s.id === id).pop()!;
+
+  function input(photo: PhotoStub, sample: SourceSample | null, paramBag: Record<string, unknown> = {}) {
+    let reads = 0;
+    const value: ComputeUniformsInput = {
+      photo: photo as unknown as CatalogPhoto,
+      paramBag,
+      sourceSize: { width: 6000, height: 4000 },
+      readSourceSample: async () => {
+        reads++;
+        return sample;
+      },
+    };
+    return { value, reads: () => reads };
+  }
+
+  const exported = async (photo: ReturnType<typeof input>) => ({
+    mask: await latest(MASK_STAGE_ID).computeUniforms?.(photo.value),
+    sharpen: await latest(SHARPEN_STAGE_ID).computeUniforms?.(photo.value),
+  });
+
+  const NEF = { id: "p2", mimeType: "image/x-nikon-nef", exif: { iso: 100 } };
+
+  it("measures a RAW from its native sample, as the open photo's estimates", async () => {
+    start();
+    rig.sample = stepSample();
+    rig.develop.setState({ sourceSize: { width: 4096, height: 2731, fullWidth: 6000, fullHeight: 4000, native: true } });
+    await flush();
+    const open = rig.develop.getState().paramBag;
+    const values = await exported(input(NEF, stepSample()));
+    expect(values).toEqual({
+      mask: { autoRadius: STEP_RADIUS, autoSensitivity: 0.26 },
+      sharpen: { autoRadius: STEP_RADIUS },
+    });
+    expect(values.mask?.autoRadius).toBe(open[KEY.maskAutoRadius]);
+    expect(values.mask?.autoSensitivity).toBe(open[KEY.autoSensitivity]);
+    expect(values.sharpen?.autoRadius).toBe(open[KEY.autoRadius]);
+  });
+
+  it("takes the sensitivity from the photo's own ISO", async () => {
+    start();
+    const values = await exported(input({ ...NEF, exif: { iso: 1000 } }, stepSample()));
+    expect(values.mask?.autoSensitivity).toBe(0.36);
+  });
+
+  it("reads the sample once for both stages", async () => {
+    start();
+    const photo = input(NEF, stepSample());
+    await exported(photo);
+    expect(photo.reads()).toBe(1);
+  });
+
+  it("draws what the photo has stored when there is no sample", async () => {
+    start();
+    expect(await exported(input(NEF, null))).toEqual({ mask: null, sharpen: null });
+  });
+
+  it("draws what the photo has stored for a JPEG, and for a photo set by hand", async () => {
+    start();
+    const jpeg = input({ id: "p3", mimeType: "image/jpeg", exif: {} }, stepSample());
+    expect(await exported(jpeg)).toEqual({ mask: null, sharpen: null });
+    expect(jpeg.reads()).toBe(0);
+    expect(await exported(input(NEF, stepSample(), { [KEY.auto]: 0 }))).toEqual({ mask: null, sharpen: null });
+  });
+
+  it("keeps working the estimates out after the stages are registered again", async () => {
+    start();
+    rig.setSetting("autoApply", false);
+    expect((await exported(input(NEF, stepSample()))).sharpen).toEqual({ autoRadius: STEP_RADIUS });
+    expect(latest(VIEW_STAGE_ID).computeUniforms).toBeUndefined();
   });
 });

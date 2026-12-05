@@ -12,9 +12,10 @@ other rendered files never do. The radius and sensitivity measured for each
 photo are not edits either: History doesn't list them, and Copy Settings,
 presets and Paste leave them out, so every photo keeps its own. **Preferences ▸ Extensions ▸ Capture
 Sharpening ▸ Sharpen RAW photos automatically** turns that off for photos you
-have not touched.
+have not touched. An export measures a photo that was never opened in Develop
+from its own decode, so it comes out as sharp as one that was.
 
-Requires Safelight 3.2.9 or later.
+Requires Safelight 3.2.10 or later.
 
 ## Controls
 
