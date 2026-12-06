@@ -7,10 +7,10 @@
 // boost. Registers the three stages through the controller, the autoApply
 // setting, the Develop panel and the canvas overlay.
 
-import { disposeController, initController, resetAll } from "./controller";
+import { autoApply, disposeController, initController, resetAll } from "./controller";
 import { CaptureOverlay } from "./Overlay";
-import { CapturePanel } from "./Panel";
-import { EXT_ID } from "./params";
+import { CapturePanel, useRawOnly } from "./Panel";
+import { EXT_ID, KEY, deriveAll, readParams } from "./params";
 import { initRuntime } from "./runtime";
 import type { SafelightAPI } from "./safelight";
 import { initStore, store } from "./store";
@@ -45,6 +45,11 @@ export function activate(host: SafelightAPI): void {
     defaultDock: { module: "develop", direction: "right", order: 7, width: 268 },
     modules: ["develop"],
     onReset: resetAll,
+    switch: {
+      param: KEY.on,
+      patch: (_on, params) => deriveAll(readParams(params, autoApply())),
+      useDisabled: useRawOnly,
+    },
   });
 
   host.registerSlot({ id: OVERLAY_ID, slot: "develop-canvas-overlay", component: CaptureOverlay, order: 50 });

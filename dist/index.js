@@ -95,8 +95,8 @@ var f = {
 		max: 1,
 		step: .01
 	}
-}, p = .5, m = .32, h = 2 * f.iterations.max;
-function g(e) {
+}, p = .5, m = .32, ee = 2 * f.iterations.max;
+function h(e) {
 	return {
 		on: e,
 		iterations: 8,
@@ -107,47 +107,47 @@ function g(e) {
 		auto: !0
 	};
 }
-function _(e, t) {
+function g(e, t) {
 	let n = Math.min(t.max, Math.max(t.min, e)), r = t.min + Math.round((n - t.min) / t.step) * t.step, i = Math.max(0, Math.ceil(-Math.log10(t.step)));
 	return Number(r.toFixed(i));
 }
-function v(e, t, n) {
-	return typeof e == "number" && Number.isFinite(e) ? _(e, t) : n;
+function _(e, t, n) {
+	return typeof e == "number" && Number.isFinite(e) ? g(e, t) : n;
 }
-function y(e, t) {
+function v(e, t) {
 	return typeof e == "number" && Number.isFinite(e) ? e > .5 : t;
 }
-function b(e, t) {
-	let n = g(t);
+function y(e, t) {
+	let n = h(t);
 	return {
-		on: y(e[d.on], n.on),
-		iterations: v(e[d.iterations], f.iterations, n.iterations),
-		radius: v(e[d.radius], f.radius, n.radius),
-		sensitivity: v(e[d.sensitivity], f.sensitivity, n.sensitivity),
-		boost: v(e[d.boost], f.boost, n.boost),
-		center: v(e[d.center], f.center, n.center),
-		auto: y(e[d.auto], n.auto)
+		on: v(e[d.on], n.on),
+		iterations: _(e[d.iterations], f.iterations, n.iterations),
+		radius: _(e[d.radius], f.radius, n.radius),
+		sensitivity: _(e[d.sensitivity], f.sensitivity, n.sensitivity),
+		boost: _(e[d.boost], f.boost, n.boost),
+		center: _(e[d.center], f.center, n.center),
+		auto: v(e[d.auto], n.auto)
 	};
 }
-function x(e) {
+function te(e) {
 	return typeof e == "number" && Number.isFinite(e) && e >= 0;
 }
-function ee(e, t) {
-	return x(e[t]);
+function ne(e, t) {
+	return te(e[t]);
 }
-function S(e, t, n) {
+function re(e, t, n) {
 	let r = e[t];
-	return x(r) ? _(r, n) : null;
+	return te(r) ? g(r, n) : null;
 }
-function te(e, t) {
-	let n = b(e, t);
+function ie(e, t) {
+	let n = y(e, t);
 	return n.auto ? {
 		...n,
-		radius: S(e, d.autoRadius, f.radius) ?? n.radius,
-		sensitivity: S(e, d.autoSensitivity, f.sensitivity) ?? n.sensitivity
+		radius: re(e, d.autoRadius, f.radius) ?? n.radius,
+		sensitivity: re(e, d.autoSensitivity, f.sensitivity) ?? n.sensitivity
 	} : n;
 }
-function ne(e) {
+function ae(e) {
 	return {
 		[d.on]: +!!e.on,
 		[d.iterations]: e.iterations,
@@ -158,7 +158,7 @@ function ne(e) {
 		[d.auto]: +!!e.auto
 	};
 }
-function C(e) {
+function b(e) {
 	return {
 		[d.maskOn]: +!!e.on,
 		[d.draws]: e.on ? 2 * e.iterations : 0,
@@ -168,43 +168,43 @@ function C(e) {
 		[d.maskAuto]: +!!e.auto
 	};
 }
-function w(e) {
+function x(e) {
 	return {
-		...ne(e),
-		...C(e)
+		...ae(e),
+		...b(e)
 	};
 }
-function re(e, t) {
-	let n = C(b(e, t)), r = C(g(t)), i = {};
+function oe(e, t) {
+	let n = b(y(e, t)), r = b(h(t)), i = {};
 	for (let [t, a] of Object.entries(n)) {
 		let n = e[t];
 		(typeof n == "number" && Number.isFinite(n) ? n : r[t]) !== a && (i[t] = a);
 	}
 	return Object.keys(i).length > 0 ? i : null;
 }
-function T(e, t) {
-	let n = v(e, f.radius, p), r = v(t, f.sensitivity, m);
+function S(e, t) {
+	let n = _(e, f.radius, p), r = _(t, f.sensitivity, m);
 	return {
 		[d.autoRadius]: n,
 		[d.maskAutoRadius]: n,
 		[d.autoSensitivity]: r
 	};
 }
-function ie(e) {
+function C(e) {
 	return {
 		on: +!!e,
 		draws: e ? 16 : 0
 	};
 }
-function ae(e) {
+function w(e) {
 	return typeof e == "string" && e.startsWith("image/x-");
 }
-function E(e) {
+function T(e) {
 	return e === "image/x-fuji-raf";
 }
 //#endregion
 //#region src/model.ts
-var D = .001, oe = .9, se = .66, ce = 2.55, le = .001, ue = 152587890625e-16, de = 6.25, fe = 20.25, O = [
+var E = .001, se = .9, ce = .66, le = 2.55, ue = .001, de = 152587890625e-16, fe = 6.25, pe = 20.25, D = [
 	.212671,
 	.71516,
 	.072169
@@ -217,7 +217,7 @@ var D = .001, oe = .9, se = .66, ce = 2.55, le = .001, ue = 152587890625e-16, de
 	}
 	return e;
 })();
-var pe = (() => {
+var me = (() => {
 	let e = [];
 	for (let t = -6; t <= 6; t++) e.push(Math.exp(-(t * t) / 8));
 	let t = e.reduce((e, t) => e + t, 0);
@@ -225,7 +225,7 @@ var pe = (() => {
 })();
 //#endregion
 //#region src/glsl.ts
-function me(e) {
+function he(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -233,7 +233,7 @@ function me(e) {
 	}
 	return t.includes(".") ? t : `${t}.0`;
 }
-var k = me, he = `vec3(${k(O[0])}, ${k(O[1])}, ${k(O[2])})`, A = -1e4, j = "< -1000.0", ge = `
+var O = he, ge = `vec3(${O(D[0])}, ${O(D[1])}, ${O(D[2])})`, k = -1e4, A = "< -1000.0", _e = `
 float csSigmaSource(vec2 uv) {
   vec2 res = 1.0 / uTexel;
   vec2 covered = uSourceSize.x > 0.0 ? uSourceSize : res;
@@ -246,28 +246,28 @@ float csSigmaSource(vec2 uv) {
   float corr = cboost * boost * pow(max(0.0, sc - 0.5 - center), 2.0);
   float d = max(0.0, min(min(px.x, px.y), min(full.x - px.x - 1.0, full.y - px.y - 1.0)));
   float r = auto > 0.5 && autoRadius > 0.0 ? autoRadius : radius;
-  return min(${k(ce)}, (r + corr) * min(${k(8)}, d) / ${k(8)});
+  return min(${O(le)}, (r + corr) * min(${O(8)}, d) / ${O(8)});
 }
 float csSigmaPass(vec2 uv) {
   vec2 res = 1.0 / uTexel;
   vec2 covered = uSourceSize.x > 0.0 ? uSourceSize : res;
-  return max(${k(le)}, csSigmaSource(uv) * max(res.x, res.y) / max(covered.x, covered.y));
+  return max(${O(ue)}, csSigmaSource(uv) * max(res.x, res.y) / max(covered.x, covered.y));
 }
-`, M = `
+`, j = `
 vec3 csTap(vec2 q, int dx, int dy) {
   vec3 s = readPrev((q + vec2(float(dx), float(dy)) + 0.5) * uTexel);
   return vec3(s.x, s.x * s.x, s.y);
 }
-float csBlendW(int i) { i = i < 0 ? -i : i; return ${pe.slice(6).map((e, t) => ({
+float csBlendW(int i) { i = i < 0 ? -i : i; return ${me.slice(6).map((e, t) => ({
 	w: e,
 	i: t
-})).reduceRight((e, { w: t, i: n }) => `(i == ${n} ? ${k(t)} : ${e})`, "0.0")}; }
-`, _e = `
+})).reduceRight((e, { w: t, i: n }) => `(i == ${n} ? ${O(t)} : ${e})`, "0.0")}; }
+`, ve = `
 {
-  float Y = max(0.0, dot(c, ${he}));
-  float hot = (!uSrcLinear || max(c.r, max(c.g, c.b)) > ${k(oe)} || Y < ${k(D)}) ? 1.0 : 0.0;
+  float Y = max(0.0, dot(c, ${ge}));
+  float hot = (!uSrcLinear || max(c.r, max(c.g, c.b)) > ${O(se)} || Y < ${O(E)}) ? 1.0 : 0.0;
   c = vec3(Y, hot, 0.0);
-}`, ve = `
+}`, ye = `
 {
   vec2 res = floor(1.0 / uTexel + 0.5);
   vec2 p = floor(vUv * res);
@@ -282,7 +282,7 @@ float csBlendW(int i) { i = i < 0 ? -i : i; return ${pe.slice(6).map((e, t) => (
     acc += csTap(q, dx, -2);
     acc += csTap(q, dx, 2);
   }
-  float mean = max(acc.x / 21.0, ${k(ue)});
+  float mean = max(acc.x / 21.0, ${O(de)});
   float sd = sqrt(max(0.0, acc.y - acc.x * acc.x / 21.0) / 21.0);
   float t = log(1.0 + sd / sqrt(mean));
   float sens = auto > 0.5 && autoSensitivity >= 0.0 ? autoSensitivity : sensitivity;
@@ -291,7 +291,7 @@ float csBlendW(int i) { i = i < 0 ? -i : i; return ${pe.slice(6).map((e, t) => (
   bool border = p.x < 2.0 || p.y < 2.0 || p.x > res.x - 3.0 || p.y > res.y - 3.0;
   float mask = (border || acc.z > 0.5) ? 0.0 : 1.0;
   c = vec3(c.x, clamp(mask * 1.01011 * (weight - 0.01), 0.0, 1.0), 0.0);
-}`, ye = "\n{\n  float acc = 0.0;\n  for (int i = -6; i <= 6; i++) {\n    acc += csBlendW(i) * readPrev(vUv + vec2(float(i), 0.0) * uTexel).y;\n  }\n  c = vec3(c.x, acc, c.y);\n}", be = `
+}`, be = "\n{\n  float acc = 0.0;\n  for (int i = -6; i <= 6; i++) {\n    acc += csBlendW(i) * readPrev(vUv + vec2(float(i), 0.0) * uTexel).y;\n  }\n  c = vec3(c.x, acc, c.y);\n}", xe = `
 {
   float acc = 0.0;
   for (int i = -6; i <= 6; i++) {
@@ -299,18 +299,18 @@ float csBlendW(int i) { i = i < 0 ? -i : i; return ${pe.slice(6).map((e, t) => (
   }
   float raw = c.z;
   float w = 1.0 / (1.0 + exp(5.0 - 10.0 * (raw - acc)));
-  c = vec3(${k(A)}, clamp(w * raw + (1.0 - w) * acc, 0.0, 1.0), csSigmaSource(vUv));
-}`, xe = "\n{\n  lin = lin;\n}", Se = `
+  c = vec3(${O(k)}, clamp(w * raw + (1.0 - w) * acc, 0.0, 1.0), csSigmaSource(vUv));
+}`, Se = "\n{\n  lin = lin;\n}", Ce = `
 {
-  float Y = max(0.0, dot(c, ${he}));
-  c = vec3(Y, ${k(A)}, Y);
+  float Y = max(0.0, dot(c, ${ge}));
+  c = vec3(Y, ${O(k)}, Y);
 }`;
-function N(e, t) {
+function M(e, t) {
 	return `
       for (int dy = -${e}; dy <= ${e}; dy++) {
         for (int dx = -${e}; dx <= ${e}; dx++) {
           float r2 = float(dx * dx + dy * dy);
-          if (r2 <= ${k(t)}) {
+          if (r2 <= ${O(t)}) {
             float w = exp(-r2 / (2.0 * s * s));
             vec3 n = readPrev(vUv + vec2(float(dx), float(dy)) * uTexel);
             acc += w * (mul ? n.y : n.z);
@@ -319,47 +319,47 @@ function N(e, t) {
         }
       }`;
 }
-var Ce = `
+var we = `
 {
   if (uSrcLinear) {
     bool mul = (uPassIndex % 2) == 1;
     float s = csSigmaPass(vUv);
     float acc = 0.0;
     float wsum = 0.0;
-    if (s < ${k(se)}) {${N(2, de)}
-    } else {${N(4, fe)}
+    if (s < ${O(ce)}) {${M(2, fe)}
+    } else {${M(4, pe)}
     }
     float blurred = acc / wsum;
-    c = mul ? vec3(c.x, ${k(A)}, c.z * blurred) : vec3(c.x, c.x / max(blurred, ${k(D)}), c.z);
+    c = mul ? vec3(c.x, ${O(k)}, c.z * blurred) : vec3(c.x, c.x / max(blurred, ${O(E)}), c.z);
   }
-}`, we = `
-if (on > 0.5 && stageResult.y ${j} && isv_${l} > 0.0) {
+}`, Te = `
+if (on > 0.5 && stageResult.y ${A} && isv_${l} > 0.0) {
   float Y = stageResult.x;
   float Yn = mix(Y, stageResult.z, clamp(isv_${l}, 0.0, 1.0));
-  lin *= Yn / max(Y, ${k(D)});
-}`, Te = `
+  lin *= Yn / max(Y, ${O(E)});
+}`, Ee = `
 if (mode == 1) {
   c = vec3(isv_${l});
 } else if (mode == 2) {
-  c = vec3(isv_${u} / ${k(ce)});
-}`, P = (e, t, n, r) => ({
+  c = vec3(isv_${u} / ${O(le)});
+}`, N = (e, t, n, r) => ({
 	key: e,
 	glslType: "float",
 	default: t,
 	...n ? { range: { ...n } } : {},
 	...r ? { label: r } : {}
-}), Ee = (e, t, n, r) => ({
-	...P(e, t, n, r),
+}), P = (e, t, n, r) => ({
+	...N(e, t, n, r),
 	glslType: "int"
 }), F = {
 	key: "on",
 	max: 1
 }, I = (e) => ({
-	...P(e, -1),
+	...N(e, -1),
 	computed: !0
 });
 function De(e) {
-	let t = P("on", ie(e).on), n = P("sensitivity", m, f.sensitivity, "Contrast sensitivity"), r = P("radius", p), i = P("boost", 0), o = P("center", 0), s = P("auto", 1), c = I("autoRadius"), d = I("autoSensitivity");
+	let t = N("on", C(e).on), n = N("sensitivity", m, f.sensitivity, "Contrast sensitivity"), r = N("radius", p), i = N("boost", 0), o = N("center", 0), s = N("auto", 1), c = I("autoRadius"), d = I("autoSensitivity");
 	return {
 		id: a,
 		name: "Capture Sharpening mask",
@@ -378,13 +378,13 @@ function De(e) {
 		],
 		passes: [
 			{
-				glsl: _e,
+				glsl: ve,
 				iterations: F,
 				reach: 0
 			},
 			{
-				glsl: ve,
-				helpers: M,
+				glsl: ye,
+				helpers: j,
 				iterations: F,
 				uniforms: [
 					n,
@@ -394,14 +394,14 @@ function De(e) {
 				reach: 2
 			},
 			{
-				glsl: ye,
-				helpers: M,
+				glsl: be,
+				helpers: j,
 				iterations: F,
 				reach: 6
 			},
 			{
-				glsl: be,
-				helpers: M + ge,
+				glsl: xe,
+				helpers: j + _e,
 				iterations: F,
 				uniforms: [
 					r,
@@ -413,21 +413,21 @@ function De(e) {
 				reach: 6
 			}
 		],
-		glsl: xe,
+		glsl: Se,
 		produces: [{
 			name: l,
 			glslType: "float",
-			producer: `on > 0.5 && stageResult.x ${j} ? clamp(stageResult.y, 0.0, 1.0) : 0.0`
+			producer: `on > 0.5 && stageResult.x ${A} ? clamp(stageResult.y, 0.0, 1.0) : 0.0`
 		}, {
 			name: u,
 			glslType: "float",
-			producer: `on > 0.5 && stageResult.x ${j} ? stageResult.z : 0.0`
+			producer: `on > 0.5 && stageResult.x ${A} ? stageResult.z : 0.0`
 		}],
 		presetScope: "global"
 	};
 }
 function Oe(e) {
-	let t = ie(e), n = P("on", t.on), r = Ee("iterations", 8, f.iterations, "Iterations"), i = P("radius", p, f.radius, "Radius"), s = P("boost", 0, f.boost, "Corner boost"), c = P("center", 0, f.center, "Sharp centre"), u = P("auto", 1), d = Ee("draws", t.draws), m = I("autoRadius");
+	let t = C(e), n = N("on", t.on), r = P("iterations", 8, f.iterations, "Iterations"), i = N("radius", p, f.radius, "Radius"), s = N("boost", 0, f.boost, "Corner boost"), c = N("center", 0, f.center, "Sharp centre"), u = N("auto", 1), d = P("draws", t.draws), m = I("autoRadius");
 	return {
 		id: o,
 		name: "Capture Sharpening",
@@ -446,15 +446,15 @@ function Oe(e) {
 			m
 		],
 		passes: [{
-			glsl: Se,
+			glsl: Ce,
 			iterations: F,
 			reach: 0
 		}, {
-			glsl: Ce,
-			helpers: ge,
+			glsl: we,
+			helpers: _e,
 			iterations: {
 				key: "draws",
-				max: h
+				max: ee
 			},
 			uniforms: [
 				i,
@@ -465,7 +465,7 @@ function Oe(e) {
 			],
 			reach: 4
 		}],
-		glsl: we,
+		glsl: Te,
 		consumes: [l],
 		dormantWhen: { on: 0 },
 		presetScope: "global"
@@ -481,7 +481,7 @@ function ke() {
 			encoding: "perceptual",
 			primaries: "rec709"
 		},
-		glsl: Te,
+		glsl: Ee,
 		uniforms: [{
 			key: "mode",
 			glslType: "int",
@@ -559,9 +559,9 @@ function Fe(e) {
 	let t = Pe.get(e);
 	return t || (t = (async () => {
 		let { photo: t } = e;
-		if (!ae(t.mimeType) || !b(e.paramBag, q()).auto) return null;
+		if (!w(t.mimeType) || !y(e.paramBag, q()).auto) return null;
 		let i = await e.readSourceSample();
-		return i ? T(_(n(i, E(t.mimeType)).radius, f.radius), _(r(t.exif?.iso), f.sensitivity)) : null;
+		return i ? S(g(n(i, T(t.mimeType)).radius, f.radius), g(r(t.exif?.iso), f.sensitivity)) : null;
 	})(), Pe.set(e, t)), t;
 }
 async function Ie(e, t) {
@@ -590,37 +590,37 @@ function ze() {
 	return e ? H.stores.useCatalogStore.getState().photos.find((t) => t.id === e) ?? null : null;
 }
 function J(e) {
-	let t = re(e.paramBag, q());
+	let t = oe(e.paramBag, q());
 	t && e.setDynParams(t);
 	let n = e.photoId ? K.get(e.photoId) : void 0;
 	n && Y(e.photoId, n);
 }
 function Y(e, t) {
 	let n = H.stores.useDevelopStore.getState();
-	if (n.photoId !== e || (V().getState().setEstimate(t), !b(n.paramBag, q()).auto)) return;
-	let r = T(t.radius, t.sensitivity);
+	if (n.photoId !== e || (V().getState().setEstimate(t), !y(n.paramBag, q()).auto)) return;
+	let r = S(t.radius, t.sensitivity);
 	Object.entries(r).some(([e, t]) => n.paramBag[e] !== t) && n.setDynParams(r);
 }
 async function Be(e, t) {
 	let i = ++G, a = H.develop.readSourceSample ? await H.develop.readSourceSample() : null;
 	if (i !== G || H.stores.useDevelopStore.getState().photoId !== e) return null;
-	let o = n(a, E(t.mimeType));
+	let o = n(a, T(t.mimeType));
 	return o.measured || console.warn(`[capture-sharpening] no native sample to measure ${e}; the default radius stands`), {
-		radius: _(o.radius, f.radius),
-		sensitivity: _(r(t.exif?.iso), f.sensitivity),
+		radius: g(o.radius, f.radius),
+		sensitivity: g(r(t.exif?.iso), f.sensitivity),
 		measured: o.measured
 	};
 }
 async function X() {
-	let e = H.stores.useDevelopStore.getState(), t = ze(), n = t ? ae(t.mimeType) : !1, i = V().getState();
-	if ((i.photoId !== e.photoId || i.isRaw !== n) && i.setPhoto(e.photoId, n), !e.photoId || !t || !n || !b(e.paramBag, q()).auto) return;
+	let e = H.stores.useDevelopStore.getState(), t = ze(), n = t ? w(t.mimeType) : !1, i = V().getState();
+	if ((i.photoId !== e.photoId || i.isRaw !== n) && i.setPhoto(e.photoId, n), !e.photoId || !t || !n || !y(e.paramBag, q()).auto) return;
 	let a = K.get(e.photoId);
 	if (a) {
 		Y(e.photoId, a);
 		return;
 	}
 	if (!e.sourceSize.native) {
-		let n = _(r(t.exif?.iso), f.sensitivity);
+		let n = g(r(t.exif?.iso), f.sensitivity);
 		e.paramBag[d.autoSensitivity] !== n && e.setDynParams({ [d.autoSensitivity]: n });
 		return;
 	}
@@ -638,11 +638,11 @@ async function Ve() {
 		e.measured && K.set(n, e), V().getState().setEstimate(e);
 		let r = H.stores.useDevelopStore.getState();
 		r.setDynParams({
-			...w({
-				...b(r.paramBag, q()),
+			...x({
+				...y(r.paramBag, q()),
 				auto: !0
 			}),
-			...T(e.radius, e.sensitivity)
+			...S(e.radius, e.sensitivity)
 		}), r.commitEdit("Auto capture sharpening");
 	} finally {
 		V().getState().setBusy(!1);
@@ -650,7 +650,7 @@ async function Ve() {
 }
 function He() {
 	let e = H.stores.useDevelopStore.getState(), t = {
-		...w(g(q())),
+		...x(h(q())),
 		[d.on]: void 0,
 		[d.maskOn]: void 0,
 		[d.draws]: void 0
@@ -743,7 +743,11 @@ function Ke() {
 }
 //#endregion
 //#region src/Panel.ts
-var Q = "Capture sharpening applies to RAW photos only.", qe = "Needs the photo's full decode", Je = "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.", $ = [
+var Q = "Capture sharpening applies to RAW photos only.", qe = "Needs the photo's full decode";
+function Je() {
+	return V()((e) => e.isRaw) ? void 0 : Q;
+}
+var Ye = "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.", $ = [
 	{
 		key: "iterations",
 		label: "Iterations",
@@ -783,64 +787,53 @@ var Q = "Capture sharpening applies to RAW photos only.", qe = "Needs the photo'
 		needsBoost: !0
 	}
 ];
-function Ye() {
-	let e = R(), t = e.components.Slider, { Button: n, Toggle: r, Row: i, Stack: a, Badge: o } = e.ui, s = e.stores.useDevelopStore, c = s((e) => e.paramBag), l = s((e) => e.sourceSize.native), u = V()((e) => e.isRaw), f = V()((e) => e.estimate), p = V()((e) => e.busy);
+function Xe() {
+	let e = R(), t = e.components.Slider, { Button: n, Row: r, Stack: i, Badge: a } = e.ui, o = e.stores.useDevelopStore, s = o((e) => e.paramBag), c = o((e) => e.sourceSize.native), l = V()((e) => e.isRaw), u = V()((e) => e.estimate), f = V()((e) => e.busy);
 	V()((e) => e.settingsVersion);
-	let m = te(c, q()), h = (e) => s.getState().setDynParams(w(e)), g = (e) => void s.getState().commitEdit(e), _ = () => b(s.getState().paramBag, q()), v = () => te(s.getState().paramBag, q()), y = (e) => f?.measured === !0 || e.estimateKey !== void 0 && ee(c, e.estimateKey) || typeof c[d[e.key]] == "number", x = $.filter((e) => e.clearsAuto), S = m.auto ? z("span", u ? { title: x.map((e) => `${e.label}: ${y(e) ? "auto" : "default"}.`).join(" ") } : {
-		title: Q,
-		style: { opacity: .45 }
-	}, z(o, { children: x.every(y) ? "auto" : "default" })) : null;
-	return z(a, {
+	let p = ie(s, q()), m = (e) => o.getState().setDynParams(x(e)), ee = (e) => void o.getState().commitEdit(e), h = () => y(o.getState().paramBag, q()), g = () => ie(o.getState().paramBag, q()), _ = (e) => u?.measured === !0 || e.estimateKey !== void 0 && ne(s, e.estimateKey) || typeof s[d[e.key]] == "number", v = $.filter((e) => e.clearsAuto);
+	return z(i, {
 		gap: 6,
 		style: { padding: 12 }
-	}, z(i, {
-		gap: 8,
-		style: { flexWrap: "wrap" }
 	}, z(r, {
-		checked: m.on,
-		label: "Capture sharpening",
-		title: u ? void 0 : Q,
-		disabled: !u,
-		onChange: (e) => {
-			h({
-				..._(),
-				on: e
-			}), g(e ? "Capture sharpening on" : "Capture sharpening off");
-		}
-	}), z(i, {
 		gap: 6,
-		style: { marginLeft: "auto" }
-	}, S, z(n, {
+		style: {
+			flexWrap: "wrap",
+			justifyContent: "flex-end"
+		}
+	}, p.auto ? z("span", l ? { title: v.map((e) => `${e.label}: ${_(e) ? "auto" : "default"}.`).join(" ") } : {
+		title: Q,
+		style: { opacity: .45 }
+	}, z(a, { children: v.every(_) ? "auto" : "default" })) : null, z(n, {
 		size: "sm",
-		disabled: p || !u || !l,
-		title: u ? l ? void 0 : qe : Q,
+		disabled: f || !l || !c,
+		title: l ? c ? void 0 : qe : Q,
 		onClick: () => void Ve()
-	}, "Auto"))), z(a, { gap: 2 }, ...$.filter((e) => !e.needsBoost || m.boost > 0).map((e) => z(t, {
+	}, "Auto")), z(i, { gap: 2 }, ...$.filter((e) => !e.needsBoost || p.boost > 0).map((e) => z(t, {
 		key: e.key,
 		label: e.label,
-		title: u ? e.key === "radius" ? Je : void 0 : Q,
-		disabled: !u,
-		value: m[e.key],
+		title: l ? e.key === "radius" ? Ye : void 0 : Q,
+		disabled: !l,
+		value: p[e.key],
 		min: e.min,
 		max: e.max,
 		step: e.step,
 		defaultValue: e.defaultValue,
-		onChange: (t) => h(e.clearsAuto ? {
-			...v(),
+		onChange: (t) => m(e.clearsAuto ? {
+			...g(),
 			[e.key]: t,
 			auto: !1
 		} : {
-			..._(),
+			...h(),
 			[e.key]: t
 		}),
-		onCommit: () => g(`Capture sharpening ${e.label}`),
+		onCommit: () => ee(`Capture sharpening ${e.label}`),
 		onModifierPreview: e.view ? (t) => V().getState().setView(t ? e.view : 0) : void 0
 	}))));
 }
 //#endregion
 //#region src/index.ts
-var Xe = `${i}.panel`, Ze = `${i}.overlay`;
-function Qe(e) {
+var Ze = `${i}.panel`, Qe = `${i}.overlay`;
+function $e(e) {
 	je(e), Me(), e.registerSettings({
 		title: "Capture Sharpening",
 		keywords: [
@@ -857,9 +850,9 @@ function Qe(e) {
 			default: !0
 		}]
 	}), Le(e), e.registerPanel({
-		id: Xe,
+		id: Ze,
 		title: "Capture Sharpening",
-		component: Ye,
+		component: Xe,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -867,21 +860,26 @@ function Qe(e) {
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: He
+		onReset: He,
+		switch: {
+			param: d.on,
+			patch: (e, t) => x(y(t, q())),
+			useDisabled: Je
+		}
 	}), e.registerSlot({
-		id: Ze,
+		id: Qe,
 		slot: "develop-canvas-overlay",
 		component: Ke,
 		order: 50
 	});
 }
-function $e() {
+function et() {
 	Re();
 	try {
 		V().getState().setView(0);
 	} catch {}
 }
 //#endregion
-export { Qe as activate, $e as deactivate };
+export { $e as activate, et as deactivate };
 
 //# sourceMappingURL=index.js.map

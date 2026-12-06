@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The panel: the toggle and sliders write the bag live and commit on release,
+// The panel: the sliders write the bag live and commit on release,
 // Radius and Contrast sensitivity drop `auto` when dragged, a badge says
 // whether the automatic values are measured or the default, a non-RAW photo
 // gets the RAW-only tooltip, and Alt-dragging sets the view the overlay paints.
@@ -33,7 +33,6 @@ afterEach(() => {
 describe("CapturePanel", () => {
   it("shows the toggle on, the defaults and the ISO's sensitivity for an untouched RAW", () => {
     mount();
-    expect((screen.getByLabelText("Capture sharpening") as HTMLInputElement).checked).toBe(true);
     expect(slider("Iterations").value).toBe("8");
     expect(slider("Radius").value).toBe("0.5");
     expect(slider("Contrast sensitivity").value).toBe("0.27");
@@ -44,8 +43,6 @@ describe("CapturePanel", () => {
     expect(tip("Radius")).toBe(RADIUS_HINT);
     expect(tip("Iterations")).toBeNull();
     expect(screen.getAllByRole("slider").some((s) => (s as HTMLInputElement).disabled)).toBe(false);
-    expect((screen.getByLabelText("Capture sharpening") as HTMLInputElement).disabled).toBe(false);
-    expect(screen.getByLabelText("Capture sharpening").closest("label")?.hasAttribute("title")).toBe(false);
     expect(document.querySelector("[style*='pointer-events']")).toBeNull();
   });
 
@@ -101,15 +98,6 @@ describe("CapturePanel", () => {
     expect(slider("Sharp centre")).toBeTruthy();
   });
 
-  it("turns the effect off and on with one commit each", () => {
-    mount();
-    fireEvent.click(screen.getByLabelText("Capture sharpening"));
-    expect(rig.develop.getState().paramBag).toMatchObject({ [KEY.on]: 0, [KEY.maskOn]: 0, [KEY.draws]: 0 });
-    fireEvent.click(screen.getByLabelText("Capture sharpening"));
-    expect(rig.develop.getState().paramBag).toMatchObject({ [KEY.on]: 1, [KEY.draws]: 16 });
-    expect(rig.commits).toEqual(["Capture sharpening off", "Capture sharpening on"]);
-  });
-
   it("badges the automatic values outside the slider rows, naming each one's source in its tooltip", () => {
     mount();
     const badge = () => screen.queryByTestId("badge");
@@ -142,14 +130,19 @@ describe("CapturePanel", () => {
   });
 
   // Core panels inset their content 12 px (Panel's px-3 py-3), as the
-  // extensions' panels do; with Larger text the toggle row wraps rather than
-  // squeezing its label onto two lines.
-  it("insets the content as the core panels do and lets the toggle row wrap", () => {
+  // extensions' panels do; with Larger text the Auto row wraps.
+  it("renders no switch or title row of its own: the panel header carries the switch", () => {
+    mount();
+    expect(screen.queryByLabelText("Capture sharpening")).toBeNull();
+    expect(screen.queryByText("Capture sharpening")).toBeNull();
+  });
+
+  it("insets the content as the core panels do and lets the Auto row wrap", () => {
     const { container } = mount();
     const outer = container.querySelector("[data-kit=stack]") as HTMLElement;
     expect(outer.style.padding).toBe("12px");
-    const toggleRow = screen.getByLabelText("Capture sharpening").closest("[data-kit=row]") as HTMLElement;
-    expect(toggleRow.style.flexWrap).toBe("wrap");
+    const autoRow = screen.getByText("Auto").closest("[data-kit=row]") as HTMLElement;
+    expect(autoRow.style.flexWrap).toBe("wrap");
   });
 
   it("tells a JPEG it is RAW only in each control's tooltip and disables the controls", () => {
@@ -158,9 +151,7 @@ describe("CapturePanel", () => {
     const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
     expect(sliders.map((s) => s.disabled)).toEqual(sliders.map(() => true));
     expect(sliders.map((s) => s.closest("[data-testid=slider-row]")?.getAttribute("title"))).toEqual(sliders.map(() => RAW_ONLY));
-    const toggle = screen.getByLabelText("Capture sharpening") as HTMLInputElement;
-    expect(toggle.disabled).toBe(true);
-    expect(toggle.closest("label")?.getAttribute("title")).toBe(RAW_ONLY);
+    expect(screen.queryByLabelText("Capture sharpening")).toBeNull();
     const auto = screen.getByText("Auto") as HTMLButtonElement;
     expect(auto.disabled).toBe(true);
     expect(auto.title).toBe(RAW_ONLY);
@@ -194,11 +185,5 @@ describe("CapturePanel", () => {
       rig.develop.setState({ sourceSize: { width: 10, height: 10, fullWidth: 10, fullHeight: 10, native: true } });
     });
     expect(auto.disabled).toBe(false);
-  });
-
-  it("follows a change to the autoApply setting on an untouched RAW", () => {
-    mount();
-    act(() => rig.setSetting("autoApply", false));
-    expect((screen.getByLabelText("Capture sharpening") as HTMLInputElement).checked).toBe(false);
   });
 });

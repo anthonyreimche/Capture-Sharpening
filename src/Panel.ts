@@ -1,5 +1,5 @@
 // Capture Sharpening, a Safelight extension (GPL-3.0-or-later).
-// The Develop panel: the enable toggle, darktable's five controls, the Auto
+// The Develop panel: darktable's five controls, the Auto
 // button and the badge that says whether Radius and Contrast sensitivity are
 // automatic (measured, from the ISO, or stored by an earlier session) or the
 // default; values set by hand have none. While auto is on, Radius and Contrast
@@ -18,6 +18,10 @@ import { store, type ViewMode } from "./store";
 export const RAW_ONLY = "Capture sharpening applies to RAW photos only.";
 /** Auto measures the native sample, which only the photo's live decode carries. */
 export const NEEDS_DECODE = "Needs the photo's full decode";
+/** The panel switch's reason to stay off: a rendered file has no sensor data. */
+export function useRawOnly(): string | undefined {
+  return store()((s) => s.isRaw) ? undefined : RAW_ONLY;
+}
 export const RADIUS_HINT = "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.";
 
 export interface SliderSpec {
@@ -48,7 +52,7 @@ export const SLIDERS: SliderSpec[] = [
 export function CapturePanel(): ReactElement {
   const a = api();
   const Slider = a.components.Slider;
-  const { Button, Toggle, Row, Stack, Badge } = a.ui;
+  const { Button, Row, Stack, Badge } = a.ui;
   const dev = a.stores.useDevelopStore;
   const paramBag = dev((s) => s.paramBag);
   const native = dev((s) => s.sourceSize.native);
@@ -103,31 +107,17 @@ export function CapturePanel(): ReactElement {
     { gap: 6, style: { padding: 12 } },
     h(
       Row,
-      { gap: 8, style: { flexWrap: "wrap" } },
-      h(Toggle, {
-        checked: p.on,
-        label: "Capture sharpening",
-        title: isRaw ? undefined : RAW_ONLY,
-        disabled: !isRaw,
-        onChange: (on: boolean) => {
-          write({ ...current(), on });
-          commit(on ? "Capture sharpening on" : "Capture sharpening off");
-        },
-      }),
+      { gap: 6, style: { flexWrap: "wrap", justifyContent: "flex-end" } },
+      badge,
       h(
-        Row,
-        { gap: 6, style: { marginLeft: "auto" } },
-        badge,
-        h(
-          Button,
-          {
-            size: "sm",
-            disabled: busy || !isRaw || !native,
-            title: !isRaw ? RAW_ONLY : !native ? NEEDS_DECODE : undefined,
-            onClick: () => void runAuto(),
-          },
-          "Auto",
-        ),
+        Button,
+        {
+          size: "sm",
+          disabled: busy || !isRaw || !native,
+          title: !isRaw ? RAW_ONLY : !native ? NEEDS_DECODE : undefined,
+          onClick: () => void runAuto(),
+        },
+        "Auto",
       ),
     ),
     h(Stack, { gap: 2 }, ...SLIDERS.filter((s) => !s.needsBoost || p.boost > 0).map(slider)),
