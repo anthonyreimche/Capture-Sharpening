@@ -171,6 +171,7 @@ describe("actions", () => {
       [KEY.draws]: 16,
     });
     expect(rig.commits).toEqual(["Auto capture sharpening"]);
+    expect(rig.details).toEqual(["Radius 0.5 · Contrast sensitivity 0.26"]);
   });
 
   it("leaves the estimates alone on a photo set by hand", async () => {
@@ -202,6 +203,7 @@ describe("actions", () => {
     expect(readParams(bag, true).on).toBe(true);
     expect(readParams(bag, false).on).toBe(false);
     expect(rig.commits).toEqual(["Capture sharpening reset"]);
+    expect(rig.details).toEqual(["All settings"]);
   });
 });
 
@@ -230,6 +232,11 @@ describe("estimates for an export of a photo that isn't open", () => {
     sharpen: await latest(SHARPEN_STAGE_ID).computeUniforms?.(photo.value),
   });
 
+  const MIRRORS = {
+    mask: { on: 1, radius: 0.5, boost: 0, center: 0, auto: 1 },
+    sharpen: { draws: 16 },
+  };
+
   const NEF = { id: "p2", mimeType: "image/x-nikon-nef", exif: { iso: 100 } };
 
   it("measures a RAW from its native sample, as the open photo's estimates", async () => {
@@ -240,8 +247,8 @@ describe("estimates for an export of a photo that isn't open", () => {
     const open = rig.develop.getState().paramBag;
     const values = await exported(input(NEF, stepSample()));
     expect(values).toEqual({
-      mask: { autoRadius: STEP_RADIUS, autoSensitivity: 0.26 },
-      sharpen: { autoRadius: STEP_RADIUS },
+      mask: { ...MIRRORS.mask, autoRadius: STEP_RADIUS, autoSensitivity: 0.26 },
+      sharpen: { ...MIRRORS.sharpen, autoRadius: STEP_RADIUS },
     });
     expect(values.mask?.autoRadius).toBe(open[KEY.maskAutoRadius]);
     expect(values.mask?.autoSensitivity).toBe(open[KEY.autoSensitivity]);
@@ -263,21 +270,34 @@ describe("estimates for an export of a photo that isn't open", () => {
 
   it("draws what the photo has stored when there is no sample", async () => {
     start();
-    expect(await exported(input(NEF, null))).toEqual({ mask: null, sharpen: null });
+    expect(await exported(input(NEF, null))).toEqual(MIRRORS);
   });
 
   it("draws what the photo has stored for a JPEG, and for a photo set by hand", async () => {
     start();
     const jpeg = input({ id: "p3", mimeType: "image/jpeg", exif: {} }, stepSample());
-    expect(await exported(jpeg)).toEqual({ mask: null, sharpen: null });
+    expect(await exported(jpeg)).toEqual(MIRRORS);
     expect(jpeg.reads()).toBe(0);
-    expect(await exported(input(NEF, stepSample(), { [KEY.auto]: 0 }))).toEqual({ mask: null, sharpen: null });
+    expect(await exported(input(NEF, stepSample(), { [KEY.auto]: 0 }))).toEqual({
+      mask: { ...MIRRORS.mask, auto: 0 },
+      sharpen: MIRRORS.sharpen,
+    });
+  });
+
+  it("works the mirrors out from the edit alone, for a photo never opened", async () => {
+    start();
+    const bag = { [KEY.on]: 1, [KEY.iterations]: 3, [KEY.radius]: 1.4, [KEY.boost]: 0.2, [KEY.center]: 0.1, [KEY.auto]: 0 };
+    expect(await exported(input({ id: "p4", mimeType: "image/jpeg", exif: {} }, null, bag))).toEqual({
+      mask: { on: 1, radius: 1.4, boost: 0.2, center: 0.1, auto: 0 },
+      sharpen: { draws: 6 },
+    });
+    expect((await exported(input(NEF, null, { [KEY.on]: 0 }))).sharpen).toEqual({ draws: 0 });
   });
 
   it("keeps working the estimates out after the stages are registered again", async () => {
     start();
     rig.setSetting("autoApply", false);
-    expect((await exported(input(NEF, stepSample()))).sharpen).toEqual({ autoRadius: STEP_RADIUS });
+    expect((await exported(input(NEF, stepSample()))).sharpen).toEqual({ draws: 0, autoRadius: STEP_RADIUS });
     expect(latest(VIEW_STAGE_ID).computeUniforms).toBeUndefined();
   });
 });

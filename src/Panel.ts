@@ -41,6 +41,9 @@ export interface SliderSpec {
   needsBoost?: boolean;
 }
 
+/** The slider whose drag turned auto off, so its commit says both changes. */
+let autoDropped: { label: string; value: number } | null = null;
+
 export const SLIDERS: SliderSpec[] = [
   { key: "iterations", label: "Iterations", ...RANGE.iterations, defaultValue: 8 },
   { key: "radius", label: "Radius", ...RANGE.radius, defaultValue: 0.5, clearsAuto: true, estimateKey: KEY.autoRadius },
@@ -65,7 +68,11 @@ export function CapturePanel(): ReactElement {
   const p = effectiveParams(paramBag, autoApply());
 
   const write = (next: Params) => dev.getState().setDynParams(deriveAll(next));
-  const commit = (label: string) => void dev.getState().commitEdit(label);
+  const commit = (label: string) => {
+    const detail = autoDropped ? `${autoDropped.label} ${autoDropped.value} · Auto off` : undefined;
+    autoDropped = null;
+    void dev.getState().commitEdit(label, detail ? { detail } : undefined);
+  };
   const current = () => readParams(dev.getState().paramBag, autoApply());
   const shown = () => effectiveParams(dev.getState().paramBag, autoApply());
 
@@ -97,7 +104,10 @@ export function CapturePanel(): ReactElement {
       max: spec.max,
       step: spec.step,
       defaultValue: spec.defaultValue,
-      onChange: (v: number) => write(spec.clearsAuto ? { ...shown(), [spec.key]: v, auto: false } : { ...current(), [spec.key]: v }),
+      onChange: (v: number) => {
+        if (spec.clearsAuto && (autoDropped || shown().auto)) autoDropped = { label: spec.label, value: v };
+        write(spec.clearsAuto ? { ...shown(), [spec.key]: v, auto: false } : { ...current(), [spec.key]: v });
+      },
       onCommit: () => commit(`Capture sharpening ${spec.label}`),
       onModifierPreview: spec.view ? (active: boolean) => store().getState().setView(active ? spec.view! : 0) : undefined,
     });

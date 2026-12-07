@@ -55,13 +55,15 @@ const ONCE = { key: "on", max: 1 } as const;
 
 const estimate = (key: string): UniformDeclaration => ({ ...f(key, NO_ESTIMATE), computed: true });
 
+const mirror = (declaration: UniformDeclaration): UniformDeclaration => ({ ...declaration, computed: true });
+
 export function maskStage(autoApply: boolean): ProcessingStageContribution {
-  const on = f("on", stageDefaults(autoApply).on);
+  const on = mirror(f("on", stageDefaults(autoApply).on));
   const sensitivity = f("sensitivity", DEFAULT_SENSITIVITY, RANGE.sensitivity, "Contrast sensitivity");
-  const radius = f("radius", DEFAULT_RADIUS);
-  const boost = f("boost", 0);
-  const center = f("center", 0);
-  const auto = f("auto", 1);
+  const radius = mirror(f("radius", DEFAULT_RADIUS));
+  const boost = mirror(f("boost", 0));
+  const center = mirror(f("center", 0));
+  const auto = mirror(f("auto", 1));
   const autoRadius = estimate("autoRadius");
   const autoSensitivity = estimate("autoSensitivity");
   return {
@@ -95,7 +97,7 @@ export function sharpenStage(autoApply: boolean): ProcessingStageContribution {
   const boost = f("boost", 0, RANGE.boost, "Corner boost");
   const center = f("center", 0, RANGE.center, "Sharp centre");
   const auto = f("auto", 1);
-  const draws = int("draws", defaults.draws);
+  const draws = mirror(int("draws", defaults.draws));
   const autoRadius = estimate("autoRadius");
   return {
     id: SHARPEN_STAGE_ID,

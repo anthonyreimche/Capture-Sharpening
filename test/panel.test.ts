@@ -53,6 +53,14 @@ describe("CapturePanel", () => {
     expect(rig.commits).toEqual([]);
     fireEvent.mouseUp(slider("Radius"));
     expect(rig.commits).toEqual(["Capture sharpening Radius"]);
+    expect(rig.details).toEqual(["Radius 0.8 · Auto off"]);
+  });
+
+  it("gives no detail for a slider that leaves auto as it was", () => {
+    mount();
+    fireEvent.change(slider("Iterations"), { target: { value: "12" } });
+    fireEvent.mouseUp(slider("Iterations"));
+    expect(rig.details).toEqual([undefined]);
   });
 
   it("shows the estimates while auto is on, and takes them over as the manual values when a drag clears auto", () => {

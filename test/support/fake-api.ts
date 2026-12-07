@@ -124,6 +124,8 @@ export interface Rig {
   catalog: StoreApi<FakeCatalogState>;
   ui: UIKit;
   commits: string[];
+  /** The detail each commit gave, in step with `commits`. */
+  details: (string | undefined)[];
   /** The options of each captureFrame call. */
   captures: CaptureOptions[];
   settings: Map<string, unknown>;
@@ -147,6 +149,7 @@ export function fakeApi(
   frames?: () => Promise<ImageBitmap>,
 ): Rig {
   const commits: string[] = [];
+  const details: (string | undefined)[] = [];
   const captures: CaptureOptions[] = [];
   const settings = new Map<string, unknown>();
   const listeners = new Set<(key: string, value: unknown) => void>();
@@ -169,8 +172,9 @@ export function fakeApi(
     setDynParam: (key, value) => set((s) => ({ paramBag: { ...s.paramBag, [key]: value } })),
     setDynParams: (patch) => set((s) => ({ paramBag: { ...s.paramBag, ...patch } })),
     updateMaskBag: () => undefined,
-    commitEdit: async (label) => {
+    commitEdit: async (label, options) => {
       commits.push(label);
+      details.push(options?.detail);
     },
   }));
   const catalog = create<FakeCatalogState>()(() => ({ photos: photos as unknown as CatalogPhoto[] }));
@@ -180,6 +184,7 @@ export function fakeApi(
     catalog,
     ui,
     commits,
+    details,
     captures,
     settings,
     setSetting: (key, value) => {

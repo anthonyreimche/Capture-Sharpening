@@ -17,6 +17,7 @@ import {
   autoPatch,
   defaultParams,
   deriveAll,
+  derivedPatch,
   isRawMime,
   isXTransMime,
   onStep,
@@ -43,7 +44,7 @@ function registerStages(): void {
   for (const stage of allStages(autoApply())) {
     const prefix = `${stage.id}.`;
     const own = stage.id === MASK_STAGE_ID || stage.id === SHARPEN_STAGE_ID;
-    api.registerProcessingStage(own ? { ...stage, computeUniforms: (input) => estimatesFor(input, prefix) } : stage);
+    api.registerProcessingStage(own ? { ...stage, computeUniforms: (input) => computedFor(input, prefix) } : stage);
   }
 }
 
@@ -69,12 +70,17 @@ function exportEstimates(input: ComputeUniformsInput): Promise<Patch | null> {
   return estimates;
 }
 
-/** One stage's share of exportEstimates, by uniform key. */
-async function estimatesFor(input: ComputeUniformsInput, prefix: string): Promise<Record<string, UniformValue> | null> {
-  const patch = await exportEstimates(input);
-  if (!patch) return null;
+/** One stage's computed values for a photo an export draws while it isn't
+ *  open: the mirrors of its edit, worked out from the stored bag as the open
+ *  photo's are, and the estimates when it has them. */
+async function computedFor(input: ComputeUniformsInput, prefix: string): Promise<Record<string, UniformValue>> {
   const own: Record<string, UniformValue> = {};
-  for (const [key, value] of Object.entries(patch)) if (key.startsWith(prefix) && value !== undefined) own[key.slice(prefix.length)] = value;
+  const take = (patch: Patch | null) => {
+    if (!patch) return;
+    for (const [key, value] of Object.entries(patch)) if (key.startsWith(prefix) && value !== undefined) own[key.slice(prefix.length)] = value;
+  };
+  take(derivedPatch(readParams(input.paramBag, autoApply())));
+  take(await exportEstimates(input));
   return own;
 }
 
@@ -191,7 +197,7 @@ export async function runAuto(): Promise<void> {
     store().getState().setEstimate(estimate);
     const d = api.stores.useDevelopStore.getState();
     d.setDynParams({ ...deriveAll({ ...readParams(d.paramBag, autoApply()), auto: true }), ...autoPatch(estimate.radius, estimate.sensitivity) });
-    void d.commitEdit("Auto capture sharpening");
+    void d.commitEdit("Auto capture sharpening", { detail: `Radius ${estimate.radius} · Contrast sensitivity ${estimate.sensitivity}` });
   } finally {
     store().getState().setBusy(false);
   }
@@ -204,5 +210,5 @@ export function resetAll(): void {
   const dev = api.stores.useDevelopStore.getState();
   const patch: Patch = { ...deriveAll(defaultParams(autoApply())), [KEY.on]: undefined, [KEY.maskOn]: undefined, [KEY.draws]: undefined };
   dev.setDynParams(patch);
-  void dev.commitEdit("Capture sharpening reset");
+  void dev.commitEdit("Capture sharpening reset", { detail: "All settings" });
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MASK_PASS_BLUR_V, MASK_PASS_GATE, MASK_PASS_LUMA, RESULT_SENTINEL, SHARPEN_INLINE, SHARPEN_PASS_INIT, SHARPEN_PASS_RL, SIGMA_HELPERS, glslLiteral } from "../src/glsl";
 import { CLIP, SIGMA_MAX, SMALL, YMIN } from "../src/model";
-import { BLEND_VARIABLE, KEY, MASK_STAGE_ID, MAX_DRAWS, SHARPEN_STAGE_ID, SIGMA_VARIABLE, VIEW_STAGE_ID } from "../src/params";
+import { BLEND_VARIABLE, DERIVED_KEYS, EDIT_KEYS, KEY, MASK_STAGE_ID, MAX_DRAWS, SHARPEN_STAGE_ID, SIGMA_VARIABLE, VIEW_STAGE_ID } from "../src/params";
 import { allStages, maskStage, sharpenStage, viewStage } from "../src/stage";
 import { passFetches } from "./fetch-budget";
 
@@ -62,19 +62,30 @@ describe("the three stages", () => {
     expect(KEY.draws).toBe(`${SHARPEN_STAGE_ID}.draws`);
   });
 
-  // The estimates are worked out for each photo, so History, Copy Settings,
-  // presets and Keyframes leave them alone; the sliders' own keys stay edits.
-  it("declares the per-photo estimates computed and nothing else", () => {
+  // The estimates and the mirrors are worked out by the extension, so History,
+  // Copy Settings, presets and Keyframes leave them alone; the sliders' own keys
+  // stay edits.
+  it("declares the per-photo estimates and the mirrored keys computed and nothing else", () => {
     const computed = (s: ReturnType<typeof sharpenStage>) => s.uniforms.filter((u) => u.computed === true).map((u) => u.key);
-    expect(computed(sharpenStage(true))).toEqual(["autoRadius"]);
-    expect(computed(maskStage(true))).toEqual(["autoRadius", "autoSensitivity"]);
+    expect(computed(sharpenStage(true))).toEqual(["draws", "autoRadius"]);
+    expect(computed(maskStage(true))).toEqual(["on", "radius", "boost", "center", "auto", "autoRadius", "autoSensitivity"]);
     for (const stage of [sharpenStage(true), maskStage(true)]) {
-      for (const u of stage.uniforms.filter((d) => d.computed)) expect(u).toMatchObject({ default: -1 });
+      for (const u of stage.uniforms.filter((d) => d.computed && d.key.startsWith("auto") && d.key !== "auto")) expect(u).toMatchObject({ default: -1 });
       for (const pass of stage.passes ?? []) {
-        for (const u of pass.uniforms ?? []) expect(u.computed === true).toBe(u.key.startsWith("auto") && u.key !== "auto");
+        for (const u of pass.uniforms ?? []) {
+          const declared = stage.uniforms.find((d) => d.key === u.key);
+          expect(u.computed === true).toBe(declared?.computed === true);
+        }
       }
     }
     expect(maskStage(true).uniforms.find((u) => u.key === "auto")?.default).toBe(1);
+  });
+
+  it("keeps every computed key out of the edit keys and every mirror in the computed set", () => {
+    const stages = [maskStage(true), sharpenStage(true)];
+    const computed = stages.flatMap((s) => s.uniforms.filter((u) => u.computed).map((u) => `${s.id}.${u.key}`));
+    for (const key of DERIVED_KEYS) expect(computed).toContain(key);
+    for (const key of EDIT_KEYS) expect(computed).not.toContain(key);
   });
 
   it("select the estimate while auto is on and one is held, else the slider's value", () => {
