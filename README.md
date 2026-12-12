@@ -36,6 +36,10 @@ Requires Safelight 3.2.10 or later.
 - **Auto** — measure Radius and Contrast sensitivity again and go back to the
   measured values.
 
+## Languages
+
+From 1.3.0, on Safelight 3.2.11 or newer, the panel and Preferences ▸ Capture Sharpening follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## How this port differs from the original
 
 - It sees the decoded photo after Safelight's baseline tone, not the camera's

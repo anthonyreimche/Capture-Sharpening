@@ -141,13 +141,31 @@ export interface Rig {
   settingsSections: SettingsContribution[];
   unregisteredStages: string[];
   unregisteredSlots: string[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** The interface's language and the extension's messages in it; English when left out. */
+export interface FakeLanguage {
+  language?: string;
+  messages?: Record<string, string>;
+}
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 export function fakeApi(
   bag: Record<string, unknown> = {},
   photos: PhotoStub[] = [{ id: "p1", mimeType: "image/x-nikon-nef", exif: { iso: 100 } }],
   frames?: () => Promise<ImageBitmap>,
+  { language = "en", messages = {} }: FakeLanguage = {},
 ): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const commits: string[] = [];
   const details: (string | undefined)[] = [];
   const captures: CaptureOptions[] = [];
@@ -200,6 +218,7 @@ export function fakeApi(
     settingsSections,
     unregisteredStages,
     unregisteredSlots,
+    asked,
   };
   rig.api = {
     version: 1,
@@ -218,6 +237,13 @@ export function fakeApi(
         listeners.add(cb);
         return () => listeners.delete(cb);
       },
+    },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
     },
     components: { Slider },
     ui,

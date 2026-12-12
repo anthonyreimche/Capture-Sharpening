@@ -20,7 +20,9 @@ export const RAW_ONLY = "Capture sharpening applies to RAW photos only.";
 export const NEEDS_DECODE = "Needs the photo's full decode";
 /** The panel switch's reason to stay off: a rendered file has no sensor data. */
 export function useRawOnly(): string | undefined {
-  return store()((s) => s.isRaw) ? undefined : RAW_ONLY;
+  const isRaw = store()((s) => s.isRaw);
+  const t = api().i18n.useT();
+  return isRaw ? undefined : t(RAW_ONLY);
 }
 export const RADIUS_HINT = "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.";
 
@@ -62,6 +64,7 @@ export function CapturePanel(): ReactElement {
   const isRaw = store()((s) => s.isRaw);
   const estimate = store()((s) => s.estimate);
   const busy = store()((s) => s.busy);
+  const t = a.i18n.useT();
   // Subscribed for the re-render alone: readParams below reads autoApply, which
   // lives in the settings, not in a store.
   store()((s) => s.settingsVersion);
@@ -87,17 +90,17 @@ export function CapturePanel(): ReactElement {
         "span",
         // The kit's Badge has no disabled state; 0.45 is the kit's disabled dimming.
         isRaw
-          ? { title: autoSpecs.map((s) => `${s.label}: ${automatic(s) ? "auto" : "default"}.`).join(" ") }
-          : { title: RAW_ONLY, style: { opacity: 0.45 } },
-        h(Badge, { children: autoSpecs.every(automatic) ? "auto" : "default" }),
+          ? { title: autoSpecs.map((s) => t(automatic(s) ? "{control}: auto." : "{control}: default.", { control: t(s.label) })).join(" ") }
+          : { title: t(RAW_ONLY), style: { opacity: 0.45 } },
+        h(Badge, { children: t(autoSpecs.every(automatic) ? "auto" : "default") }),
       )
     : null;
 
   const slider = (spec: SliderSpec) =>
     h(Slider, {
       key: spec.key,
-      label: spec.label,
-      title: isRaw ? (spec.key === "radius" ? RADIUS_HINT : undefined) : RAW_ONLY,
+      label: t(spec.label),
+      title: isRaw ? (spec.key === "radius" ? t(RADIUS_HINT) : undefined) : t(RAW_ONLY),
       disabled: !isRaw,
       value: p[spec.key],
       min: spec.min,
@@ -108,6 +111,7 @@ export function CapturePanel(): ReactElement {
         if (spec.clearsAuto && (autoDropped || shown().auto)) autoDropped = { label: spec.label, value: v };
         write(spec.clearsAuto ? { ...shown(), [spec.key]: v, auto: false } : { ...current(), [spec.key]: v });
       },
+      // Undo's step names are stored with the edit, so they stay English.
       onCommit: () => commit(`Capture sharpening ${spec.label}`),
       onModifierPreview: spec.view ? (active: boolean) => store().getState().setView(active ? spec.view! : 0) : undefined,
     });
@@ -124,10 +128,10 @@ export function CapturePanel(): ReactElement {
         {
           size: "sm",
           disabled: busy || !isRaw || !native,
-          title: !isRaw ? RAW_ONLY : !native ? NEEDS_DECODE : undefined,
+          title: !isRaw ? t(RAW_ONLY) : !native ? t(NEEDS_DECODE) : undefined,
           onClick: () => void runAuto(),
         },
-        "Auto",
+        t("Auto"),
       ),
     ),
     h(Stack, { gap: 2 }, ...SLIDERS.filter((s) => !s.needsBoost || p.boost > 0).map(slider)),

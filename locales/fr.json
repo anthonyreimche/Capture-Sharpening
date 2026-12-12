@@ -1,0 +1,18 @@
+{
+  "Capture Sharpening": "Netteté de capture",
+  "Sharpen RAW photos automatically": "Accentuer automatiquement les photos RAW",
+  "New RAW photos start with capture sharpening on, with a radius measured from the photo. Rendered files (JPEG, TIFF, HEIF) are never sharpened.": "Les nouvelles photos RAW commencent avec la netteté de capture activée, avec un rayon mesuré sur la photo. Les fichiers rendus (JPEG, TIFF, HEIF) ne sont jamais accentués.",
+  "Iterations": "Itérations",
+  "Radius": "Rayon",
+  "Contrast sensitivity": "Sensibilité au contraste",
+  "Corner boost": "Renfort des coins",
+  "Sharp centre": "Centre net",
+  "Capture sharpening applies to RAW photos only.": "La netteté de capture s'applique uniquement aux photos RAW.",
+  "Needs the photo's full decode": "Nécessite le décodage complet de la photo",
+  "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.": "Généralement de 0,5 à 0,8. Le monter nettement au-dessus de la valeur mesurée crée des halos.",
+  "{control}: auto.": "{control} : auto.",
+  "{control}: default.": "{control} : par défaut.",
+  "auto": "auto",
+  "default": "par défaut",
+  "Auto": "Auto"
+}

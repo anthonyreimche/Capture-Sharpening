@@ -1,0 +1,18 @@
+{
+  "Capture Sharpening": "擷取銳利化",
+  "Sharpen RAW photos automatically": "自動銳利化 RAW 相片",
+  "New RAW photos start with capture sharpening on, with a radius measured from the photo. Rendered files (JPEG, TIFF, HEIF) are never sharpened.": "新的 RAW 相片一開始即開啟擷取銳利化，半徑根據相片測得。已轉換的檔案（JPEG、TIFF、HEIF）一律不銳利化。",
+  "Iterations": "迭代次數",
+  "Radius": "半徑",
+  "Contrast sensitivity": "對比敏感度",
+  "Corner boost": "邊角增強",
+  "Sharp centre": "清晰中心",
+  "Capture sharpening applies to RAW photos only.": "擷取銳利化僅適用於 RAW 相片。",
+  "Needs the photo's full decode": "需要相片的完整解碼",
+  "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.": "通常為 0.5 到 0.8。遠高於測得值會產生光暈。",
+  "{control}: auto.": "{control}：自動。",
+  "{control}: default.": "{control}：預設。",
+  "auto": "自動",
+  "default": "預設",
+  "Auto": "自動"
+}

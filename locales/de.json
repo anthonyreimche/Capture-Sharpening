@@ -1,0 +1,18 @@
+{
+  "Capture Sharpening": "Aufnahmeschärfung",
+  "Sharpen RAW photos automatically": "RAW-Fotos automatisch schärfen",
+  "New RAW photos start with capture sharpening on, with a radius measured from the photo. Rendered files (JPEG, TIFF, HEIF) are never sharpened.": "Neue RAW-Fotos beginnen mit eingeschalteter Aufnahmeschärfung und einem am Foto gemessenen Radius. Gerenderte Dateien (JPEG, TIFF, HEIF) werden nie geschärft.",
+  "Iterations": "Iterationen",
+  "Radius": "Radius",
+  "Contrast sensitivity": "Kontrastempfindlichkeit",
+  "Corner boost": "Ecken verstärken",
+  "Sharp centre": "Scharfe Mitte",
+  "Capture sharpening applies to RAW photos only.": "Die Aufnahmeschärfung gilt nur für RAW-Fotos.",
+  "Needs the photo's full decode": "Benötigt die vollständige Dekodierung des Fotos",
+  "Typical 0.5 to 0.8. Raising it well above the measured value makes halos.": "Üblich sind 0,5 bis 0,8. Deutlich über dem gemessenen Wert entstehen Halos.",
+  "{control}: auto.": "{control}: automatisch.",
+  "{control}: default.": "{control}: Standard.",
+  "auto": "auto",
+  "default": "Standard",
+  "Auto": "Auto"
+}
