@@ -4,7 +4,7 @@
   "New RAW photos start with capture sharpening on, with a radius measured from the photo. Rendered files (JPEG, TIFF, HEIF) are never sharpened.": "Neue RAW-Fotos beginnen mit eingeschalteter Aufnahmeschärfung und einem am Foto gemessenen Radius. Gerenderte Dateien (JPEG, TIFF, HEIF) werden nie geschärft.",
   "Iterations": "Iterationen",
   "Radius": "Radius",
-  "Contrast sensitivity": "Kontrastempfindlichkeit",
+  "Contrast sensitivity": "Kontrastschwelle",
   "Corner boost": "Ecken verstärken",
   "Sharp centre": "Scharfe Mitte",
   "Capture sharpening applies to RAW photos only.": "Die Aufnahmeschärfung gilt nur für RAW-Fotos.",
